@@ -113,8 +113,10 @@ type UpdatePrefs struct {
 // It is gitignored rather than committed: teamId is per-user in a
 // multi-team organisation, and committing it means a colleague's CLI silently
 // targets someone else's team.
+//
+// It never carries the API address: a link can arrive in a cloned repository,
+// and the address decides where the token is sent.
 type Link struct {
-	APIURL   string `json:"apiUrl,omitempty"`
 	TeamID   string `json:"teamId,omitempty"`
 	TeamSlug string `json:"teamSlug,omitempty"`
 	AppID    string `json:"appId,omitempty"`
@@ -195,7 +197,6 @@ func Resolve(ov Overrides) (Resolved, error) {
 	r.APIURL = pick(
 		Value{ov.APIURL, SourceFlag},
 		Value{os.Getenv("OUTPLANE_API_URL"), SourceEnv},
-		linkValue(link, func(l *Link) string { return l.APIURL }),
 		Value{profile.APIURL, SourceFile},
 		Value{DefaultAPIURL, SourceDefault},
 	)

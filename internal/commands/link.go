@@ -111,7 +111,6 @@ func linkInDir(dir string) *config.Link {
 	// Path is unexported and not part of the value comparison, so a copy of the
 	// fields is what gets compared by the caller.
 	return &config.Link{
-		APIURL:   l.APIURL,
 		TeamID:   l.TeamID,
 		TeamSlug: l.TeamSlug,
 		AppID:    l.AppID,
