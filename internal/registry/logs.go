@@ -10,7 +10,7 @@ package registry
 // Facts that shape the command:
 //
 //   - The lines come from a log gateway, a second host, not from the API. It is
-//     reached with the same token and team header.
+//     reached with the same token.
 //   - Filtering happens there, not here. Pulling a busy application's whole
 //     output back to discard most of it locally would fail exactly when
 //     somebody is trying to read it.
@@ -27,7 +27,7 @@ func logs() Command {
 		Path:  []string{"logs"},
 		Short: "show what an application printed",
 		Long: "Prints an application's own output.\n\n" +
-			"With no argument it shows every application in the team, which is what " +
+			"With no argument it shows every application in the organization, which is what " +
 			"you want when you do not yet know where a problem is. Name one to narrow " +
 			"it.\n\n" +
 			"This is the running application. For what its build printed, use " +
@@ -41,12 +41,12 @@ func logs() Command {
 		LongRunning: true,
 		Streams:     StreamLines,
 
-		APICalls: []string{"GET {logGateway}/{team}/loki/api/v1/query_range"},
+		APICalls: []string{"GET {logGateway}/{organization}/loki/api/v1/query_range"},
 
 		Args: []Arg{
 			{
 				Name:     "app",
-				Short:    "application name or id. Omit for the whole team",
+				Short:    "application name or id. Omit for the whole organization",
 				Required: false,
 				Resolves: "app",
 			},
@@ -96,12 +96,12 @@ func logs() Command {
 		// The output is the lines themselves, written as they arrive.
 		OutputFields: nil,
 
-		ErrorCodes: []string{"logs.no_team_slug", "app.not_found", "usage.bad_level", "usage.empty_argument", "logs.bad_response"},
+		ErrorCodes: []string{"app.not_found", "usage.bad_level", "usage.empty_argument", "logs.bad_response"},
 		ExitCodes:  []int{0, 2, 3, 5, 8, 130},
 
 		Examples: []Example{
 			{
-				Title:   "the last hour, for every application in the team",
+				Title:   "the last hour, for every application in the organization",
 				Command: "outplane logs",
 				Argv:    []string{"outplane", "logs"},
 				Risk:    RiskRead,

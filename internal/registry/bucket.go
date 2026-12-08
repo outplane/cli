@@ -12,7 +12,7 @@ package registry
 //     minutes to spread, so a success here says the request was accepted.
 //   - A new bucket has no key. The keys are in bucketkey.go.
 //
-// There is no bucket.ambiguous code: a name is unique in a team.
+// There is no bucket.ambiguous code: a name is unique in an organization.
 
 func init() {
 	Register(
@@ -39,7 +39,7 @@ func bucketArg() Arg {
 func bucketFields() []Field {
 	return []Field{
 		{Name: "id", Type: "string"},
-		{Name: "name", Type: "string", Description: "what the platform calls it, unique in the team"},
+		{Name: "name", Type: "string", Description: "what the platform calls it, unique in the organization"},
 		{
 			Name: "bucketName", Type: "string",
 			Description: "the name S3 clients use. It carries a suffix, so it differs from name",
@@ -66,8 +66,8 @@ func bucketFields() []Field {
 func bucketList() Command {
 	return Command{
 		Path:  []string{"bucket", "list"},
-		Short: "list the team's buckets",
-		Long: "Lists every S3 compatible bucket in the team, public or private.\n\n" +
+		Short: "list the organization's buckets",
+		Long: "Lists every S3 compatible bucket in the organization, public or private.\n\n" +
 			"`outplane bucket get` reports what a client needs to reach one.",
 
 		Risk:         RiskRead,
@@ -75,16 +75,16 @@ func bucketList() Command {
 		Session:      SessionAny,
 		Idempotent:   true,
 
-		APICalls: []string{"GET /api/Bucket/GetBucketsByTeamId"},
+		APICalls: []string{"GET /api/Bucket/GetBucketsByOrganizationId"},
 
 		OutputFields: bucketFields(),
 
-		ErrorCodes: []string{"context.no_team"},
+		ErrorCodes: []string{"auth.token_rejected"},
 		ExitCodes:  []int{0, 2, 3, 8},
 
 		Examples: []Example{
 			{
-				Title:   "every bucket in the team",
+				Title:   "every bucket in the organization",
 				Command: "outplane bucket list",
 				Argv:    []string{"outplane", "bucket", "list"},
 				Risk:    RiskRead,
@@ -111,7 +111,7 @@ func bucketList() Command {
 		},
 
 		AutomationNotes: []string{
-			"An empty list is not an error. A team starts with no buckets.",
+			"An empty list is not an error. An organization starts with no buckets.",
 			"bucketName, not name, is what goes in an S3 client.",
 			"A bucket whose create timed out appears here if the create finished.",
 		},
@@ -135,7 +135,7 @@ func bucketGet() Command {
 		Session:      SessionAny,
 		Idempotent:   true,
 
-		APICalls: []string{"GET /api/Bucket/GetBucketsByTeamId"},
+		APICalls: []string{"GET /api/Bucket/GetBucketsByOrganizationId"},
 
 		Args:         []Arg{bucketArg()},
 		OutputFields: bucketFields(),
@@ -144,7 +144,7 @@ func bucketGet() Command {
 			"bucket.not_found",
 			"usage.missing_argument",
 			"usage.empty_argument",
-			"context.no_team",
+			"auth.token_rejected",
 		},
 		ExitCodes: []int{0, 2, 3, 5, 8},
 
@@ -176,7 +176,7 @@ func bucketGet() Command {
 		},
 
 		AutomationNotes: []string{
-			"There is no endpoint that takes a name, so this lists the team's buckets and " +
+			"There is no endpoint that takes a name, so this lists the organization's buckets and " +
 				"matches. The cost is the same as `bucket list`.",
 			"Matching is exact, on the id first and then the name.",
 			"Clients use bucketName, not name, and the region auto.",
@@ -244,7 +244,7 @@ func bucketCreate() Command {
 			"bucket.subscription_inactive",
 			"usage.missing_argument",
 			"usage.empty_argument",
-			"context.no_team",
+			"auth.token_rejected",
 		},
 		ExitCodes: []int{0, 2, 3, 5, 6, 7, 8, 124},
 
@@ -280,10 +280,10 @@ func bucketCreate() Command {
 			"A new bucket has no key, and clients need one. `bucket key create` makes one and prints " +
 				"its secret on stdout, which makes it a command for a person at their own terminal when " +
 				"an agent is driving.",
-			"A name taken in the team is exit 6, bucket.name_taken.",
-			"The number of buckets a team can have is fixed, the same on every plan. Reaching it " +
+			"A name taken in the organization is exit 6, bucket.name_taken.",
+			"The number of buckets an organization can have is fixed, the same on every plan. Reaching it " +
 				"is exit 7, bucket.limit_reached, and only deleting a bucket makes room.",
-			"A team without an active subscription gets exit 7, bucket.subscription_inactive. " +
+			"An organization without an active subscription gets exit 7, bucket.subscription_inactive. " +
 				"Billing is in the console.",
 			"A timeout can still finish on the server, and `bucket list` says whether it did. " +
 				"Running this again after one that finished is exit 6.",
@@ -313,7 +313,7 @@ func bucketUpdate() Command {
 		SupportsDryRun: true,
 
 		APICalls: []string{
-			"GET /api/Bucket/GetBucketsByTeamId",
+			"GET /api/Bucket/GetBucketsByOrganizationId",
 			"PUT /api/Bucket/UpdateBucket/{bucketId}",
 		},
 
@@ -343,7 +343,7 @@ func bucketUpdate() Command {
 			"bucket.subscription_inactive",
 			"usage.missing_argument",
 			"usage.empty_argument",
-			"context.no_team",
+			"auth.token_rejected",
 		},
 		ExitCodes: []int{0, 2, 3, 5, 6, 7, 8},
 
@@ -409,7 +409,7 @@ func bucketDelete() Command {
 		SupportsDryRun: true,
 
 		APICalls: []string{
-			"GET /api/Bucket/GetBucketsByTeamId",
+			"GET /api/Bucket/GetBucketsByOrganizationId",
 			"DELETE /api/Bucket/DeleteBucket/{bucketId}",
 		},
 
@@ -435,7 +435,7 @@ func bucketDelete() Command {
 			"bucket.not_found",
 			"usage.missing_argument",
 			"usage.empty_argument",
-			"context.no_team",
+			"auth.token_rejected",
 		},
 		ExitCodes: []int{0, 2, 3, 4, 5, 8},
 

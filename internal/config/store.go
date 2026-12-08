@@ -28,8 +28,8 @@ import (
 //	                 theoretical one: a container, a headless server, an SSH
 //	                 session with no D-Bus.
 //
-// The store keeps one document rather than one entry per team, because the
-// document also records which team is active, and two secrets that have to
+// The store keeps one document rather than one entry per organization, because the
+// document also records which organization is active, and two secrets that have to
 // agree are worse than one that cannot disagree with itself.
 //
 // A file written by an older release is imported into the keychain on first
@@ -42,7 +42,7 @@ const (
 	keyringService = "outplane"
 
 	// keyringUser names the first entry. It is not a username: this store holds
-	// every team's credential in one document.
+	// every organization's credential in one document.
 	keyringUser = "credentials"
 
 	// keyringChunk is how much of the document goes in one entry.
@@ -51,9 +51,9 @@ const (
 	// refuses a value over 2560 bytes outright. macOS builds a shell command to
 	// write the entry and refuses the whole command over 4096, so the ceiling
 	// there is really that minus the command around it. A document holding a
-	// few teams' tokens passes both, which is how this was found: the entry was
-	// written for months and then one more sign-in made it unwritable, on the
-	// machine that had used it most.
+	// few organizations' tokens passes both, which is how this was found: the
+	// entry was written for months and then one more sign-in made it
+	// unwritable, on the machine that had used it most.
 	//
 	// So the document is split across entries and joined on the way back. The
 	// size is chosen to clear the lower of the two ceilings with room to spare,
@@ -152,8 +152,9 @@ func (keyringStore) save(document []byte) error {
 	}
 
 	// A shorter document leaves entries behind, and a later load would read
-	// them as the tail of the new one. Signing out of a team has to shorten the
-	// document, so this is the ordinary case rather than an unlikely one.
+	// them as the tail of the new one. Signing out of an organization has to
+	// shorten the document, so this is the ordinary case rather than an
+	// unlikely one.
 	return removeChunksFrom(written)
 }
 

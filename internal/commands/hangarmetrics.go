@@ -20,7 +20,7 @@ func init() {
 // stop something.
 const hangarMemoryWarnPercent = 90
 
-// hangarMetrics reports what the team's Hangars are using right now.
+// hangarMetrics reports what the organization's Hangars are using right now.
 //
 // It is `metrics` for a Hangar, and runs the same queries. A Hangar's instance
 // is named the way an application's is, so the usage queries find its CPU and
@@ -29,9 +29,9 @@ const hangarMemoryWarnPercent = 90
 // so it is not reported.
 //
 // The cost is fixed for the same reason as there: one call for the Hangars,
-// then queries for the whole team. Naming one Hangar filters the rows.
+// then queries for the whole organization. Naming one Hangar filters the rows.
 func hangarMetrics(ctx context.Context, req Request) (output.Table, error) {
-	gw, err := openGateway(req)
+	gw, err := openGateway(ctx, req)
 	if err != nil {
 		return output.Table{}, err
 	}

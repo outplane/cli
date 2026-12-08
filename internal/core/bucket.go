@@ -15,7 +15,7 @@ import (
 //
 // Three platform facts shape every command over them:
 //
-//   - A bucket has two names. The short one is unique in its team and is what
+//   - A bucket has two names. The short one is unique in its organization and is what
 //     these commands take. Clients use the other, which carries a suffix the
 //     platform adds and is part of the bucket's address.
 //   - A key's secret exists in one response, the one that creates the key. No
@@ -84,11 +84,11 @@ var BucketPermissions = []string{"read-write", "read-only"}
 // CheckBucketName tests it separately.
 var bucketNamePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{1,36}[a-z0-9]$`)
 
-// ListBuckets returns every bucket in the team, in the order the server sorts
-// them, which is by name.
+// ListBuckets returns every bucket in the organization, in the order the server
+// sorts them, which is by name.
 func ListBuckets(ctx context.Context, c *api.Client) ([]Bucket, error) {
 	var dtos []bucketDTO
-	if err := c.Get(ctx, "/Bucket/GetBucketsByTeamId", &dtos); err != nil {
+	if err := c.Get(ctx, "/Bucket/GetBucketsByOrganizationId", &dtos); err != nil {
 		return nil, err
 	}
 
@@ -197,7 +197,7 @@ func DeleteBucketKey(ctx context.Context, c *api.Client, bucketID, accessKeyID s
 //
 // There is no by-name endpoint, and a by-id request for a bucket that is gone
 // answers with text meant for nobody, so this lists and matches. A name is
-// unique in a team, which leaves no tie to report.
+// unique in an organization, which leaves no tie to report.
 func FindBucket(ctx context.Context, c *api.Client, ref string) (Bucket, error) {
 	buckets, err := ListBuckets(ctx, c)
 	if err != nil {
@@ -265,7 +265,7 @@ type BucketNotFoundError struct {
 }
 
 func (e *BucketNotFoundError) Error() string {
-	return fmt.Sprintf("no bucket called %q in this team", e.Ref)
+	return fmt.Sprintf("no bucket called %q in this organization", e.Ref)
 }
 
 // BucketKeyNotFoundError carries the names the bucket's keys do have.

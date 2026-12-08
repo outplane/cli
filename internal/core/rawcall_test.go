@@ -13,9 +13,9 @@ func TestRawPath(t *testing.T) {
 		query []string
 		want  string
 	}{
-		{"as written", "/App/GetAppsByTeamId", nil, "/App/GetAppsByTeamId"},
-		{"a missing leading slash", "App/GetAppsByTeamId", nil, "/App/GetAppsByTeamId"},
-		{"the api prefix copied from a browser", "/api/App/GetAppsByTeamId", nil, "/App/GetAppsByTeamId"},
+		{"as written", "/App/GetAppsByOrganizationId", nil, "/App/GetAppsByOrganizationId"},
+		{"a missing leading slash", "App/GetAppsByOrganizationId", nil, "/App/GetAppsByOrganizationId"},
+		{"the api prefix copied from a browser", "/api/App/GetAppsByOrganizationId", nil, "/App/GetAppsByOrganizationId"},
 		{"a path that is only /api-ish", "/apixyz/thing", nil, "/apixyz/thing"},
 		{"a query in the path", "/Log/Search?q=error", nil, "/Log/Search?q=error"},
 		{"a query in the flag", "/Log/Search", []string{"q=error"}, "/Log/Search?q=error"},

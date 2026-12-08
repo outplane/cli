@@ -9,7 +9,7 @@ import (
 	"github.com/outplane/cli/internal/registry"
 )
 
-// The create request is checked here rather than against a live team. The
+// The create request is checked here rather than against a live organization. The
 // server refuses a body whose collections arrive as null, and reads a null idle
 // timeout as never, so the difference between nil and empty is the whole
 // contract and is invisible until a request fails.

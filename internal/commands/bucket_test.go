@@ -24,14 +24,14 @@ import (
 )
 
 // The bucket commands are checked against a stand-in for the API rather than a
-// live team. What matters is which requests go out, with which body, and which
-// do not, and that a secret reaches the result and nothing else.
+// live organization. What matters is which requests go out, with which body,
+// and which do not, and that a secret reaches the result and nothing else.
 
 const (
 	testBucketID = "00000000-0000-4000-8000-0000000000d1"
 	testSecret   = "test-secret-not-a-real-one"
 
-	routeList      = "GET /api/Bucket/GetBucketsByTeamId"
+	routeList      = "GET /api/Bucket/GetBucketsByOrganizationId"
 	routeCreate    = "POST /api/Bucket/CreateBucket"
 	routeUpdate    = "PUT /api/Bucket/UpdateBucket/" + testBucketID
 	routeDelete    = "DELETE /api/Bucket/DeleteBucket/" + testBucketID
@@ -45,9 +45,10 @@ type bucketRefusal struct {
 	message string
 }
 
-// fakeBucketAPI answers as the API does for a team with one bucket, uploads, and
-// the keys given as JSON objects. A refusal named for a route answers instead.
-// Paths are kept as they travelled, so escaping can be read back.
+// fakeBucketAPI answers as the API does for an organization with one bucket,
+// uploads, and the keys given as JSON objects. A refusal named for a route
+// answers instead. Paths are kept as they travelled, so escaping can be read
+// back.
 type fakeBucketAPI struct {
 	public   bool
 	keys     []string
@@ -138,7 +139,7 @@ func (f *fakeBucketAPI) request(t *testing.T, flags Flags, args ...string) (Requ
 			Config: config.Resolved{
 				APIURL: config.Value{Value: server.URL + "/api"},
 				Token:  config.Value{Value: "test-token"},
-				TeamID: config.Value{Value: "00000000-0000-4000-8000-0000000000c1"},
+				OrgID:  config.Value{Value: "00000000-0000-4000-8000-0000000000c1"},
 			},
 			Out: output.New(&stdout, &stderr, exec),
 		},
@@ -565,13 +566,13 @@ func TestBucketDelete(t *testing.T) {
 		}
 	})
 
-	t.Run("the replay repeats a team from the flag", func(t *testing.T) {
+	t.Run("the replay repeats an organization from the flag", func(t *testing.T) {
 		f := &fakeBucketAPI{}
 		req, _ := f.request(t, Flags{}, "uploads")
-		req.CLI.Config.TeamSlug = config.Value{Value: "acme", Source: config.SourceFlag}
+		req.CLI.Config.OrgSlug = config.Value{Value: "acme", Source: config.SourceFlag}
 		_, err := bucketDelete(context.Background(), req)
 		e := wantCode(t, err, clierr.KindConfirmation, "confirmation.required")
-		want := "outplane bucket delete uploads --yes --confirm-name uploads --team acme"
+		want := "outplane bucket delete uploads --yes --confirm-name uploads --org acme"
 		if got := strings.Join(e.ConfirmCommand, " "); got != want {
 			t.Errorf("replay %q, want %q", got, want)
 		}
@@ -1015,13 +1016,13 @@ func TestBucketKeyDelete(t *testing.T) {
 		}
 	})
 
-	t.Run("the replay names the key by id and repeats the team", func(t *testing.T) {
+	t.Run("the replay names the key by id and repeats the organization", func(t *testing.T) {
 		f := &fakeBucketAPI{keys: keys}
 		req, _ := f.request(t, Flags{}, "uploads", "web")
-		req.CLI.Config.TeamSlug = config.Value{Value: "acme", Source: config.SourceFlag}
+		req.CLI.Config.OrgSlug = config.Value{Value: "acme", Source: config.SourceFlag}
 		_, err := bucketKeyDelete(context.Background(), req)
 		e := wantCode(t, err, clierr.KindConfirmation, "confirmation.required")
-		want := "outplane bucket key delete uploads AKEY1 --yes --confirm-name web --team acme"
+		want := "outplane bucket key delete uploads AKEY1 --yes --confirm-name web --org acme"
 		if got := strings.Join(e.ConfirmCommand, " "); got != want {
 			t.Errorf("replay %q, want %q", got, want)
 		}

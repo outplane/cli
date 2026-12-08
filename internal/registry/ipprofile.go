@@ -4,9 +4,9 @@ package registry
 //
 // The same seven commands as the env group, in the same order, with the same
 // --app flag on the two that attach and detach. The thing has the same shape, a
-// team-level object attached to applications and detached by the attachment's
-// own id, so a reader who knows one knows this. The same two take --db for a
-// managed database instead, never together with --app.
+// organization-level object attached to applications and detached by the
+// attachment's own id, so a reader who knows one knows this. The same two take
+// --db for a managed database instead, never together with --app.
 //
 // Two platform facts every declaration here has to carry:
 //
@@ -107,8 +107,8 @@ func ipRuleFlag(what string) Flag {
 func ipProfileList() Command {
 	return Command{
 		Path:  []string{"ip-profile", "list"},
-		Short: "list the team's IP access profiles",
-		Long: "Lists the profiles this team has, with how many networks each allows and how " +
+		Short: "list the organization's IP access profiles",
+		Long: "Lists the profiles this organization has, with how many networks each allows and how " +
 			"many applications and managed databases use it.\n\n" +
 			"A profile is an allowlist. An application it is attached to can be reached " +
 			"from the networks listed and from nowhere else; an application with no " +
@@ -120,16 +120,16 @@ func ipProfileList() Command {
 		Session:      SessionAny,
 		Idempotent:   true,
 
-		APICalls: []string{"GET /api/IPAccessProfile/GetByTeamId"},
+		APICalls: []string{"GET /api/IPAccessProfile/GetByOrganizationId"},
 
 		OutputFields: ipProfileFields(),
 
-		ErrorCodes: []string{"context.no_team"},
+		ErrorCodes: []string{"auth.token_rejected"},
 		ExitCodes:  []int{0, 2, 3, 8},
 
 		Examples: []Example{
 			{
-				Title:   "what this team has",
+				Title:   "what this organization has",
 				Command: "outplane ip-profile list",
 				Argv:    []string{"outplane", "ip-profile", "list"},
 				Risk:    RiskRead,
@@ -161,7 +161,7 @@ func ipProfileList() Command {
 				"returns the networks and the applications and databases using them.",
 			"assignments counts applications only. databaseAssignments counts managed " +
 				"databases, and a profile neither of them uses has both at 0.",
-			"An empty list means no application or database in this team restricts who can reach it.",
+			"An empty list means no application or database in this organization restricts who can reach it.",
 			"Every rule allows. The platform declares a deny mode and does not implement " +
 				"it, so a profile can only ever narrow what reaches an application.",
 		},
@@ -187,14 +187,14 @@ func ipProfileGet() Command {
 		Idempotent:   true,
 
 		APICalls: []string{
-			"GET /api/IPAccessProfile/GetByTeamId",
+			"GET /api/IPAccessProfile/GetByOrganizationId",
 			"GET /api/IPAccessProfile/GetById/{profileId}",
 		},
 
 		Args:         []Arg{{Name: "profile", Short: "profile name or id", Required: true}},
 		OutputFields: ipProfileFields(),
 
-		ErrorCodes: []string{"ipprofile.not_found", "usage.missing_argument", "context.no_team"},
+		ErrorCodes: []string{"ipprofile.not_found", "usage.missing_argument", "auth.token_rejected"},
 		ExitCodes:  []int{0, 2, 3, 5, 8},
 
 		Examples: []Example{
@@ -286,7 +286,7 @@ func ipProfileCreate() Command {
 			"ipprofile.cidr_invalid",
 			"ipprofile.rule_duplicate",
 			"usage.missing_argument",
-			"context.no_team",
+			"auth.token_rejected",
 		},
 		ExitCodes: []int{0, 2, 3, 6, 8},
 
@@ -380,7 +380,7 @@ func ipProfileSet() Command {
 			"ipprofile.rule_duplicate",
 			"usage.no_change",
 			"usage.missing_argument",
-			"context.no_team",
+			"auth.token_rejected",
 		},
 		ExitCodes: []int{0, 2, 3, 5, 8},
 
@@ -475,7 +475,7 @@ func ipProfileDelete() Command {
 			"ipprofile.confirm_name_mismatch",
 			"confirmation.required",
 			"usage.missing_argument",
-			"context.no_team",
+			"auth.token_rejected",
 		},
 		ExitCodes: []int{0, 2, 3, 4, 5, 8},
 
@@ -544,9 +544,9 @@ func ipProfileAssign() Command {
 
 		APICalls: []string{
 			"GET /api/IPAccessProfile/GetById/{profileId}",
-			"GET /api/App/GetAppsByTeamId (without --db)",
+			"GET /api/App/GetAppsByOrganizationId (without --db)",
 			"POST /api/IPAccessProfile/Assign",
-			"GET /api/DataStorage/GetAllDataSourcesByTeamId (with --db)",
+			"GET /api/DataStorage/GetAllDataSourcesByOrganizationId (with --db)",
 		},
 
 		Args:  []Arg{{Name: "profile", Short: "profile name or id", Required: true}},
@@ -647,9 +647,9 @@ func ipProfileUnassign() Command {
 
 		APICalls: []string{
 			"GET /api/IPAccessProfile/GetById/{profileId}",
-			"GET /api/App/GetAppsByTeamId (without --db)",
+			"GET /api/App/GetAppsByOrganizationId (without --db)",
 			"DELETE /api/IPAccessProfile/Unassign/{assignmentId}",
-			"GET /api/DataStorage/GetAllDataSourcesByTeamId (with --db)",
+			"GET /api/DataStorage/GetAllDataSourcesByOrganizationId (with --db)",
 		},
 
 		Args:  []Arg{{Name: "profile", Short: "profile name or id", Required: true}},

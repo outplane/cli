@@ -121,5 +121,5 @@ go build ./... && go vet ./... && gofmt -l .
 ```
 
 `gofmt -l .` must print nothing. Run the command you changed against a real
-team as well: every defect found in this codebase so far was found by running a
-command against real data, not by reading it.
+organization as well: every defect found in this codebase so far was found by
+running a command against real data, not by reading it.

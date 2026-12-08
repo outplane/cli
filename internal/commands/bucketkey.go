@@ -49,7 +49,7 @@ func bucketKeyList(ctx context.Context, req Request) (output.Table, error) {
 	}
 	if len(keys) == 0 {
 		table.Footer = fmt.Sprintf("%s has no keys. Clients need one: %s", bucket.Name,
-			strings.Join(withTeam(req, "outplane", "bucket", "key", "create", bucket.Name,
+			strings.Join(withOrg(req, "outplane", "bucket", "key", "create", bucket.Name,
 				"<KEY_NAME>", "--permission", "read-write"), " "))
 	}
 	return table, nil
@@ -65,7 +65,7 @@ func bucketKeyCreate(ctx context.Context, req Request) (output.Table, error) {
 	if len(req.Args) < 2 {
 		return output.Table{}, clierr.New(clierr.KindUsage, "a key needs a bucket and a name").
 			WithCode("usage.missing_argument").
-			WithStep("see the team's buckets", withTeam(req, "outplane", "bucket", "list")...).
+			WithStep("see the organization's buckets", withOrg(req, "outplane", "bucket", "list")...).
 			WithStep("create a key", bucketKeyCreateUsage(req)...)
 	}
 
@@ -131,7 +131,7 @@ func bucketKeyCreateUsage(req Request) []string {
 	if strings.TrimSpace(permission) == "" {
 		permission = "<PERMISSION>"
 	}
-	return withTeam(req, "outplane", "bucket", "key", "create", bucket, name, "--permission", permission)
+	return withOrg(req, "outplane", "bucket", "key", "create", bucket, name, "--permission", permission)
 }
 
 // explainBucketKeyCreateRefusal names what only the server can refuse.
@@ -152,7 +152,7 @@ func explainBucketKeyCreateRefusal(req Request, err error, name string, bucket c
 		e.Message = fmt.Sprintf("the server refused the key name %q", name)
 		return e.WithCode("bucket.key_conflict").
 			WithHint("Pick another name for the key.").
-			WithStep("see the bucket's keys", withTeam(req, "outplane", "bucket", "key", "list", bucket.Name)...)
+			WithStep("see the bucket's keys", withOrg(req, "outplane", "bucket", "key", "list", bucket.Name)...)
 	case e.Kind == clierr.KindNotFound:
 		return bucketGone(req, e)
 	case e.Code == "quota.upgrade_required":
@@ -190,7 +190,7 @@ func bucketKeyMayExist(req Request, e *clierr.Error, bucket core.Bucket) error {
 	e.Retryable = false
 	return e.WithHint("A key may exist that nobody has the secret of, and that secret cannot be "+
 		"read again. Running this again makes another key.").
-		WithStep("see the bucket's keys", withTeam(req, "outplane", "bucket", "key", "list", bucket.Name)...)
+		WithStep("see the bucket's keys", withOrg(req, "outplane", "bucket", "key", "list", bucket.Name)...)
 }
 
 // bucketKeyDelete removes a key, under the usual protocol. A credential that
@@ -223,8 +223,8 @@ func bucketKeyDelete(ctx context.Context, req Request) (output.Table, error) {
 			e.Message = fmt.Sprintf("the key %s or its bucket no longer exists", key.Name)
 			return output.Table{}, e.WithCode("bucket.key_not_found").
 				WithHint("Both were found a moment ago. `outplane bucket key list` says which one went.").
-				WithStep("see the bucket's keys", withTeam(req, "outplane", "bucket", "key", "list", bucket.Name)...).
-				WithStep("see the team's buckets", withTeam(req, "outplane", "bucket", "list")...)
+				WithStep("see the bucket's keys", withOrg(req, "outplane", "bucket", "key", "list", bucket.Name)...).
+				WithStep("see the organization's buckets", withOrg(req, "outplane", "bucket", "list")...)
 		}
 		return output.Table{}, err
 	}
@@ -265,7 +265,7 @@ func bucketKeyConfirmation(req Request, bucket core.Bucket, key core.BucketKey, 
 	return clierr.New(clierr.KindConfirmation, "deleting the key %s needs confirmation", key.Name).
 		WithCode("confirmation.required").
 		WithHint(hint, args...).
-		WithConfirmCommand(withTeam(req, "outplane", "bucket", "key", "delete", bucket.Name, key.AccessKeyID,
+		WithConfirmCommand(withOrg(req, "outplane", "bucket", "key", "delete", bucket.Name, key.AccessKeyID,
 			"--yes", "--confirm-name", key.Name)...)
 }
 
@@ -275,7 +275,7 @@ func targetBucketKey(ctx context.Context, req Request) (core.Bucket, core.Bucket
 	if len(req.Args) == 1 {
 		return core.Bucket{}, core.BucketKey{}, clierr.New(clierr.KindUsage, "no key given").
 			WithCode("usage.missing_argument").
-			WithStep("see the bucket's keys", withTeam(req, "outplane", "bucket", "key", "list", req.Args[0])...)
+			WithStep("see the bucket's keys", withOrg(req, "outplane", "bucket", "key", "list", req.Args[0])...)
 	}
 	if len(req.Args) > 1 && strings.TrimSpace(req.Args[1]) == "" {
 		return core.Bucket{}, core.BucketKey{}, clierr.New(clierr.KindUsage, "the key argument is empty").
@@ -307,7 +307,7 @@ func targetBucketKey(ctx context.Context, req Request) (core.Bucket, core.Bucket
 	if errors.As(err, &notFound) {
 		e := clierr.New(clierr.KindNotFound, "%v", notFound).
 			WithCode("bucket.key_not_found").
-			WithStep("see the bucket's keys", withTeam(req, "outplane", "bucket", "key", "list", bucket.Name)...)
+			WithStep("see the bucket's keys", withOrg(req, "outplane", "bucket", "key", "list", bucket.Name)...)
 		if len(notFound.Available) > 0 {
 			return core.Bucket{}, core.BucketKey{}, e.WithHint("This bucket has: %s.", strings.Join(notFound.Available, ", ")).
 				WithDetail("availableKeys", notFound.Available)

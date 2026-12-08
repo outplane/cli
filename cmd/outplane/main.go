@@ -139,7 +139,7 @@ func renderStartupFailure(err error, exec execctx.Context, cmd *cobra.Command) i
 type globalOverrides struct {
 	output  string
 	asJSON  bool
-	team    string
+	org     string
 	token   string
 	apiURL  string
 	fields  string
@@ -171,7 +171,7 @@ func newRoot(exec *execctx.Context) *cobra.Command {
 	f := root.PersistentFlags()
 	f.StringVarP(&g.output, "output", "o", "auto", "output format: auto, text, json, ndjson")
 	f.BoolVar(&g.asJSON, "json", false, "shorthand for --output json")
-	f.StringVar(&g.team, "team", "", "team slug or id, overriding the linked team")
+	f.StringVar(&g.org, "org", "", "organization slug or id, overriding the linked organization")
 	f.StringVar(&g.token, "token", "", "API token. Prefer OUTPLANE_TOKEN: argv is visible in process lists")
 	f.StringVar(&g.apiURL, "api-url", "", "")
 	f.StringVar(&g.fields, "fields", "", "limit structured output to these fields")
@@ -271,10 +271,10 @@ func attach(root *cobra.Command, decl registry.Command, exec *execctx.Context, g
 // positionalArgs enforces the argument count a command declared.
 //
 // Without this, cobra accepts any number of positional arguments and a handler
-// reading req.Args[0] panics on an empty slice. `outplane team use` with no
-// team did exactly that, printing a Go stack trace where it should have printed
-// one sentence. The declaration already says which arguments are required; this
-// is what makes that declaration bind.
+// reading req.Args[0] panics on an empty slice. `outplane org use` with no
+// organization did exactly that, printing a Go stack trace where it should have
+// printed one sentence. The declaration already says which arguments are
+// required; this is what makes that declaration bind.
 //
 // The error is a plain error rather than a *clierr.Error on purpose. It is
 // raised before any command runs, so nothing has rendered it, and run() renders
@@ -451,7 +451,7 @@ func execute(
 	rt, err := cli.Build(*exec, config.Overrides{
 		APIURL: g.apiURL,
 		Token:  g.token,
-		Team:   g.team,
+		Org:    g.org,
 	}, version, cmd.OutOrStdout(), cmd.ErrOrStderr())
 	if err != nil {
 		return renderAndReturn(nil, err, *exec, cmd)
@@ -514,8 +514,8 @@ func execute(
 //
 // The global flags are registered once, on the root, so cobra accepts every one
 // of them everywhere. SuppressGlobals hides the inapplicable ones from --help,
-// and hiding alone would leave `outplane team use beta --team acme` quietly
-// accepted while doing nothing with --team. Accepting an argument and ignoring
+// and hiding alone would leave `outplane org use beta --org acme` quietly
+// accepted while doing nothing with --org. Accepting an argument and ignoring
 // it is the failure this whole codebase keeps trying to avoid: the caller is
 // told nothing and believes something happened.
 func rejectSuppressedGlobals(decl registry.Command, cmd *cobra.Command) error {

@@ -54,7 +54,7 @@ func appShell() Command {
 		// everything else, because a pipe is where something is reading it.
 
 		APICalls: []string{
-			"GET /api/App/GetAppsByTeamId",
+			"GET /api/App/GetAppsByOrganizationId",
 			"GET /api/App/GetInstances/{appId}",
 			"GET /api/AppShell/Connect/{appId} (WebSocket)",
 		},

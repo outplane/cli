@@ -2,9 +2,9 @@ package registry
 
 // status answers one question: what will the next command do, and why.
 //
-// It exists because the CLI resolves a team from six possible places, and when
-// the answer surprises somebody, "which one won" is the only useful thing to
-// know. Every other command hides that chain; this one prints it.
+// It exists because the CLI resolves an organization from six possible places,
+// and when the answer surprises somebody, "which one won" is the only useful
+// thing to know. Every other command hides that chain; this one prints it.
 //
 // Local, like `whoami`. The two differ in what they are for rather than in what
 // they touch: whoami answers "who am I" and exits 3 when there is no answer,
@@ -18,13 +18,13 @@ func init() {
 func status() Command {
 	return Command{
 		Path:  []string{"status"},
-		Short: "show which team and credential the next command will use",
+		Short: "show which organization and credential the next command will use",
 		Long: "Reports the resolved context and where each part of it came from.\n\n" +
-			"A team can be selected six ways, and this shows which one is in effect. " +
-			"Run it whenever a command acts on a team you did not expect.\n\n" +
+			"An organization can be selected six ways, and this shows which one is in effect. " +
+			"Run it whenever a command acts on an organization you did not expect.\n\n" +
 			"Makes no network request, so it answers while the API is unreachable. " +
-			"That also means it cannot tell you a token has been revoked; expiry it " +
-			"can see, because the expiry is inside the token.",
+			"That also means it cannot tell you a token has been revoked or has expired; " +
+			"`outplane whoami` asks the API and can.",
 
 		Risk: RiskRead,
 		// Deliberately false, and this is the whole point of the command. "I
@@ -37,13 +37,13 @@ func status() Command {
 
 		OutputFields: []Field{
 			{Name: "signedIn", Type: "bool", Description: "a credential was resolved"},
-			{Name: "teamSlug", Type: "string | null"},
-			{Name: "teamId", Type: "string | null"},
+			{Name: "orgSlug", Type: "string | null"},
+			{Name: "orgId", Type: "string | null"},
 			{
-				Name:        "teamSource",
+				Name:        "orgSource",
 				Type:        "string | null",
-				Enum:        []string{"flag", "environment", "link file", "config file", "token claim"},
-				Description: "which of the five places the team came from",
+				Enum:        []string{"flag", "environment", "link file", "config file", "token"},
+				Description: "where the organization came from; token means it is the supplied token's own",
 			},
 			{
 				Name: "tokenSource",
@@ -53,9 +53,6 @@ func status() Command {
 					"system's own secret store; credential file means a plaintext copy on " +
 					"disk, which is what a machine with no keychain falls back to",
 			},
-			{Name: "expiresAt", Type: "string | null", Description: "RFC 3339, read from the token"},
-			{Name: "daysLeft", Type: "int | null", Description: "null when the token never expires, negative once it has passed"},
-			{Name: "expired", Type: "bool"},
 			{
 				Name:        "problem",
 				Type:        "string | null",
@@ -77,23 +74,23 @@ func status() Command {
 				Risk:    RiskRead,
 			},
 			{
-				Title:   "find out why a command used the wrong team",
-				Command: "outplane status --json --fields teamSlug,teamSource",
-				Argv:    []string{"outplane", "status", "--json", "--fields", "teamSlug,teamSource"},
+				Title:   "find out why a command used the wrong organization",
+				Command: "outplane status --json --fields orgSlug,orgSource",
+				Argv:    []string{"outplane", "status", "--json", "--fields", "orgSlug,orgSource"},
 				Risk:    RiskRead,
 				OutputSample: map[string]any{
-					"teamSlug":   "acme",
-					"teamSource": "link file",
+					"orgSlug":   "acme",
+					"orgSource": "link file",
 				},
 			},
 			{
 				Title:   "decide in a script whether to sign in",
-				Command: "outplane status --json --fields signedIn,expired",
-				Argv:    []string{"outplane", "status", "--json", "--fields", "signedIn,expired"},
+				Command: "outplane status --json --fields signedIn,orgSlug",
+				Argv:    []string{"outplane", "status", "--json", "--fields", "signedIn,orgSlug"},
 				Risk:    RiskRead,
 				OutputSample: map[string]any{
 					"signedIn": true,
-					"expired":  false,
+					"orgSlug":  "acme",
 				},
 			},
 		},
@@ -102,17 +99,19 @@ func status() Command {
 			"This command exits 0 even when nothing is configured. It is a report, not an " +
 				"assertion: the findings are in the fields. Use `outplane whoami`, which " +
 				"exits 3, to assert that a credential exists.",
-			"teamSource names the winner of the resolution chain. The order is: --token, " +
-				"OUTPLANE_TOKEN, --team, OUTPLANE_TEAM_ID, the directory link, then the team " +
-				"set by `outplane team use`.",
-			"No network request is made. expired is decoded from the token, so a token revoked " +
-				"in the console still reads as fine here and only fails on the next real " +
-				"command.",
+			"orgSource names the winner of the resolution chain. The order is: --token, " +
+				"OUTPLANE_TOKEN, --org, OUTPLANE_ORG_ID, the directory link, then the organization " +
+				"set by `outplane org use`.",
+			"No network request is made, so a token revoked or expired in the console still " +
+				"reads as fine here and only fails on the next real command. Run " +
+				"`outplane whoami` to check the token with the API.",
+			"With a supplied token this machine never stored, orgSlug and orgId are null: " +
+				"a token does not name its organization, and this command does not ask.",
 			"problem is a sentence for a human. Branch on the typed fields instead: signedIn, " +
-				"expired, teamSource.",
+				"orgSource.",
 		},
 
-		Related: []string{"whoami", "team list", "team use", "login", "link"},
+		Related: []string{"whoami", "org list", "org use", "login", "link"},
 		DocsURL: "https://docs.outplane.com/cli/status",
 	}
 }

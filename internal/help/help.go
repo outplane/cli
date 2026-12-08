@@ -58,7 +58,7 @@ func Render(w io.Writer, c registry.Command, globalFlags []registry.Flag) {
 
 	// Local and inherited flags are merged into one section. Splitting them
 	// would mean a reader of `outplane deploy create --help` has to already
-	// know that --team is declared on the parent in order to discover it.
+	// know that --org is declared on the parent in order to discover it.
 	//
 	// A command may redeclare a global flag to give it a more specific meaning:
 	// `app delete` narrows --yes from "acknowledge a reversible change" to

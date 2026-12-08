@@ -69,9 +69,9 @@ type Hangar struct {
 
 // HangarPort is one port a Hangar has open for its dev servers.
 //
-// It is an application's port with one address more. The team's applications
-// reach a Hangar by its name, so every open port has an internal address,
-// public or not, and a public one has an outside address besides.
+// It is an application's port with one address more. The organization's
+// applications reach a Hangar by its name, so every open port has an internal
+// address, public or not, and a public one has an outside address besides.
 type HangarPort struct {
 	Port   int    `json:"port"`
 	Scheme string `json:"scheme"`
@@ -81,7 +81,7 @@ type HangarPort struct {
 	// https address for http and h2c, a host and a port number for tcp.
 	URL string `json:"url"`
 
-	// Internal is {name}:{port}, where the team's applications reach it.
+	// Internal is {name}:{port}, where the organization's applications reach it.
 	Internal string `json:"internal"`
 }
 
@@ -195,11 +195,11 @@ func (h Hangar) Endpoints() []Endpoint {
 	return out
 }
 
-// ListHangars returns every Hangar in the current team. Like the application
-// list, it is the whole set in one response.
+// ListHangars returns every Hangar in the current organization. Like the
+// application list, it is the whole set in one response.
 func ListHangars(ctx context.Context, c *api.Client) ([]Hangar, error) {
 	var dtos []hangarDTO
-	if err := c.Get(ctx, "/Hangar/GetHangarsByTeamId", &dtos); err != nil {
+	if err := c.Get(ctx, "/Hangar/GetHangarsByOrganizationId", &dtos); err != nil {
 		return nil, err
 	}
 
@@ -255,7 +255,7 @@ type HangarNotFoundError struct {
 }
 
 func (e *HangarNotFoundError) Error() string {
-	return fmt.Sprintf("no Hangar called %q in this team", e.Ref)
+	return fmt.Sprintf("no Hangar called %q in this organization", e.Ref)
 }
 
 // AmbiguousHangarError means a display name is shared.
@@ -298,9 +298,9 @@ func ConnectHangar(ctx context.Context, c *api.Client, id string) (*Shell, error
 // the CLI reports what came back rather than what it expected.
 //
 // As with an application, the rules below are the server's, restated so that a
-// mistake names its field before anything is sent and --dry-run means something.
-// The exceptions are the name being taken and the team's limit, which only the
-// server knows.
+// mistake names its field before anything is sent and --dry-run means
+// something. The exceptions are the name being taken and the organization's
+// limit, which only the server knows.
 
 // HangarAgents is the catalog of coding agents a Hangar can install, by id.
 //

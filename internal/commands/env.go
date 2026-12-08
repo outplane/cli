@@ -52,7 +52,7 @@ func flagApp(ctx context.Context, req Request, command ...string) (core.App, err
 		WithHint("Name the application with --app, or link the directory once and omit it.").
 		WithStep("name an application", example...).
 		WithStep("or link this directory", "outplane", "link", "<APP_NAME>").
-		WithStep("see what this team has", "outplane", "app", "list")
+		WithStep("see what this organization has", "outplane", "app", "list")
 }
 
 // envTarget is what an env command acts on: an application, or the Hangar that
@@ -128,7 +128,7 @@ func (t envTarget) argv(req Request, argv ...string) []string {
 	if t.hangar == nil {
 		return argv
 	}
-	return withTeam(req, append(argv, "--hangar", t.Name)...)
+	return withOrg(req, append(argv, "--hangar", t.Name)...)
 }
 
 // restarted is the result's restarted field, which is null for an application:
@@ -417,11 +417,11 @@ func applyHangarChange(ctx context.Context, req Request, client *api.Client, han
 			req.CLI.Out.Note("%s is paused, so nothing was restarted.", hangar.Name)
 		}
 		req.CLI.Out.Note("The change applies when %s is resumed:", hangar.Name)
-		req.CLI.Out.Note("  %s", strings.Join(withTeam(req, "outplane", "hangar", "resume", hangar.Name), " "))
+		req.CLI.Out.Note("  %s", strings.Join(withOrg(req, "outplane", "hangar", "resume", hangar.Name), " "))
 		return false
 	}
 
-	restart := strings.Join(withTeam(req, "outplane", "hangar", "restart", hangar.Name), " ")
+	restart := strings.Join(withOrg(req, "outplane", "hangar", "restart", hangar.Name), " ")
 	if !req.Flags.Bool("restart") {
 		req.CLI.Out.Note("The running Hangar still has the old %s. It gets the change the next time it "+
 			"starts. Restart to apply it now:", what)

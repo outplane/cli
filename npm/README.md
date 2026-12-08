@@ -21,9 +21,9 @@ curl -fsSL https://outplane.com/install.sh | sh
 
 ```bash
 outplane login            # opens the console; approve there, nothing to copy
-outplane link checkout    # remember this directory's team and app
+outplane link checkout    # remember this directory's organization and app
 outplane status           # what the next command will act on, and why
-outplane app list         # everything in the current team
+outplane app list         # everything in the current organization
 ```
 
 `login` opens a browser and waits: the console hands the token to a listener on

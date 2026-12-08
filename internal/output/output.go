@@ -100,9 +100,9 @@ type Table struct {
 	//
 	// It exists so --fields validates against the command's contract instead of
 	// against whatever this particular response happened to contain. Without
-	// it, `--fields updatedAt` is accepted against a team with applications and
-	// rejected against an empty one, which is a script that works all week and
-	// fails on a Monday.
+	// it, `--fields updatedAt` is accepted against an organization with
+	// applications and rejected against an empty one, which is a script that
+	// works all week and fails on a Monday.
 	Declared []string
 }
 
@@ -183,7 +183,7 @@ func (w *Writer) json(t Table) error {
 	}
 	// A nil slice encodes as null, and null is not an empty list: a consumer
 	// iterating items has to special-case it, and one that does not crashes on
-	// the first team with nothing in it. An empty result is [].
+	// the first organization with nothing in it. An empty result is [].
 	items := t.Rows
 	if items == nil {
 		items = []map[string]any{}
@@ -483,7 +483,7 @@ func (t Table) fieldNames() map[string]bool {
 // anything could inspect the result the wrong output is already on the screen.
 // Checking against the declared contract rather than against a response also
 // makes the answer independent of the data, so `--fields updatedAt` cannot be
-// accepted for one team and rejected for an empty one.
+// accepted for one organization and rejected for an empty one.
 func CheckFields(requested, declared []string) error {
 	if len(requested) == 0 {
 		return nil

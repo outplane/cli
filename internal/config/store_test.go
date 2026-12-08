@@ -99,7 +99,7 @@ func TestFileStoreRoundTrip(t *testing.T) {
 }
 
 func TestMigration(t *testing.T) {
-	document := []byte(`{"version":1,"activeTeam":"acme","teams":{}}`)
+	document := []byte(`{"version":2,"activeOrg":"acme","orgs":{}}`)
 
 	t.Run("moves the file into the keychain and removes it", func(t *testing.T) {
 		inTempHome(t)
@@ -121,7 +121,7 @@ func TestMigration(t *testing.T) {
 
 	t.Run("a keychain that already holds credentials wins", func(t *testing.T) {
 		inTempHome(t)
-		if err := (fileStore{}).save([]byte(`{"version":1,"activeTeam":"stale","teams":{}}`)); err != nil {
+		if err := (fileStore{}).save([]byte(`{"version":2,"activeOrg":"stale","orgs":{}}`)); err != nil {
 			t.Fatal(err)
 		}
 
@@ -178,7 +178,7 @@ func TestMigration(t *testing.T) {
 //
 // The document is split across keychain entries because every keychain has a
 // ceiling: Windows refuses a value over 2560 bytes, and macOS refuses the whole
-// shell command it builds over 4096. A document holding a few teams' tokens
+// shell command it builds over 4096. A document holding a few organizations' tokens
 // clears both, right up until one more sign-in does not, which is how this was
 // found in the first place. These hold the split to the two things that matter:
 // what goes in comes back out, and no single entry is ever near a ceiling.
@@ -252,12 +252,12 @@ func TestKeychainRoundTripsEverySize(t *testing.T) {
 	}
 }
 
-// A real document is a few teams' tokens, and it was exactly this size that
-// stopped being writable.
-func TestKeychainHoldsAPlausibleNumberOfTeams(t *testing.T) {
+// A real document is a few organizations' tokens, and it was exactly this size
+// that stopped being writable.
+func TestKeychainHoldsAPlausibleNumberOfOrgs(t *testing.T) {
 	keychainSetup(t)
 
-	// Ten teams, each with a token far longer than one really is.
+	// Ten organizations, each with a token far longer than one really is.
 	want := document(10 * 1200)
 	if err := (keyringStore{}).save(want); err != nil {
 		t.Fatalf("save: %v", err)
@@ -299,7 +299,7 @@ func TestKeychainReadsALegacySingleEntry(t *testing.T) {
 	}
 }
 
-// Signing out of a team shortens the document. A shorter document must not
+// Signing out of an organization shortens the document. A shorter document must not
 // leave the tail of a longer one behind, or the next load reads both.
 func TestKeychainDoesNotLeaveAStaleTail(t *testing.T) {
 	keychainSetup(t)

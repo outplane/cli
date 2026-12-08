@@ -53,7 +53,7 @@ func envPull() Command {
 		SupportsDryRun: true,
 
 		APICalls: []string{
-			"GET /api/App/GetAppsByTeamId",
+			"GET /api/App/GetAppsByOrganizationId",
 			"GET /api/AppSetting/GetEnvironmentVariables/{appId}",
 			"GET /api/EnvVariableGroup/GetAssignedGroupsByAppId/{appId}",
 		},
@@ -318,7 +318,7 @@ func envRun() Command {
 		SupportsDryRun: true,
 
 		APICalls: []string{
-			"GET /api/App/GetAppsByTeamId",
+			"GET /api/App/GetAppsByOrganizationId",
 			"GET /api/AppSetting/GetEnvironmentVariables/{appId}",
 		},
 

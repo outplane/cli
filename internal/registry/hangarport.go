@@ -42,7 +42,7 @@ func hangarPortFields() []Field {
 		{
 			Name:        "internal",
 			Type:        "string",
-			Description: "where the team's applications reach it, public or not: name:port",
+			Description: "where the organization's applications reach it, public or not: name:port",
 		},
 	}
 }
@@ -86,7 +86,7 @@ func hangarPortList() Command {
 		Short: "list the ports a Hangar has open",
 		Long: "Lists the ports a Hangar has open for its dev servers, with how each one is " +
 			"reached.\n\n" +
-			"Every open port is reachable from the team's applications at name:port, which " +
+			"Every open port is reachable from the organization's applications at name:port, which " +
 			"internal reports. A public port has an outside address besides: an https address " +
 			"for http and h2c, a host and a port number for tcp. Public means open to everyone " +
 			"on the internet.\n\n" +
@@ -98,7 +98,7 @@ func hangarPortList() Command {
 		Session:      SessionAny,
 		Idempotent:   true,
 
-		APICalls: []string{"GET /api/Hangar/GetHangarsByTeamId"},
+		APICalls: []string{"GET /api/Hangar/GetHangarsByOrganizationId"},
 
 		Args: []Arg{hangarArg()},
 
@@ -109,7 +109,7 @@ func hangarPortList() Command {
 			"hangar.ambiguous",
 			"usage.missing_argument",
 			"usage.empty_argument",
-			"context.no_team",
+			"auth.token_rejected",
 		},
 		ExitCodes: []int{0, 2, 3, 5, 8},
 
@@ -141,12 +141,12 @@ func hangarPortList() Command {
 				},
 			},
 			{
-				Title:   "list one in another team",
-				Command: "outplane hangar port list myhangar --team acme",
-				Argv:    []string{"outplane", "hangar", "port", "list", "myhangar", "--team", "acme"},
+				Title:   "list one in another organization",
+				Command: "outplane hangar port list myhangar --org acme",
+				Argv:    []string{"outplane", "hangar", "port", "list", "myhangar", "--org", "acme"},
 				Placeholders: map[string]string{
 					"myhangar": "<HANGAR_NAME>",
-					"acme":     "<TEAM_SLUG>",
+					"acme":     "<ORG_SLUG>",
 				},
 				Risk: RiskRead,
 			},
@@ -154,7 +154,7 @@ func hangarPortList() Command {
 
 		AutomationNotes: []string{
 			"url is null for a private port, which is not an error. internal is set on every " +
-				"port: the team's applications reach the Hangar at name:port whether the port is " +
+				"port: the organization's applications reach the Hangar at name:port whether the port is " +
 				"public or not.",
 			"A public tcp port's url is a host and a port number, not a URL with a scheme. The " +
 				"outside port number comes from a shared pool and is not the one the dev server " +
@@ -193,7 +193,7 @@ func hangarPortSet() Command {
 		SupportsDryRun: true,
 
 		APICalls: []string{
-			"GET /api/Hangar/GetHangarsByTeamId",
+			"GET /api/Hangar/GetHangarsByOrganizationId",
 			"PUT /api/Hangar/UpdateHangarPorts/{hangarId}",
 		},
 
@@ -214,7 +214,7 @@ func hangarPortSet() Command {
 			"usage.bad_port",
 			"usage.missing_argument",
 			"usage.empty_argument",
-			"context.no_team",
+			"auth.token_rejected",
 		},
 		ExitCodes: []int{0, 2, 3, 5, 8},
 
@@ -302,7 +302,7 @@ func hangarPortUnset() Command {
 		SupportsDryRun: true,
 
 		APICalls: []string{
-			"GET /api/Hangar/GetHangarsByTeamId",
+			"GET /api/Hangar/GetHangarsByOrganizationId",
 			"PUT /api/Hangar/UpdateHangarPorts/{hangarId}",
 		},
 
@@ -328,7 +328,7 @@ func hangarPortUnset() Command {
 			"usage.bad_port",
 			"usage.missing_argument",
 			"usage.empty_argument",
-			"context.no_team",
+			"auth.token_rejected",
 		},
 		ExitCodes: []int{0, 2, 3, 5, 8},
 

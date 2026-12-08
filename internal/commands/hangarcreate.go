@@ -20,8 +20,9 @@ func init() {
 // It follows app create: everything the server would refuse is checked before
 // anything is sent, which is what makes --dry-run worth running. Three refusals
 // only the server can make are given a way forward here: the name being taken,
-// by an application as much as by a Hangar, the team's limit on Hangars, and a
-// repository the platform cannot see, explained as app create explains it.
+// by an application as much as by a Hangar, the organization's limit on
+// Hangars, and a repository the platform cannot see, explained as app create
+// explains it.
 //
 // Variable groups are named the way every other command names them, by name or
 // by id, and resolved before anything is sent. A dry run resolves them too: it
@@ -36,7 +37,7 @@ func hangarCreate(ctx context.Context, req Request) (output.Table, error) {
 	}
 
 	cli := req.CLI
-	if cli.Config.TeamError != nil {
+	if cli.Config.OrgError != nil {
 		return output.Table{}, cli.SignInError()
 	}
 
@@ -77,7 +78,7 @@ func hangarCreate(ctx context.Context, req Request) (output.Table, error) {
 		// The record exists and holds the name, so creating it again would be
 		// refused as taken. Deleting it is the way back.
 		cli.Out.Note("It could not start. Delete it and create it again: %s",
-			strings.Join(withTeam(req, "outplane", "hangar", "delete", created.Name), " "))
+			strings.Join(withOrg(req, "outplane", "hangar", "delete", created.Name), " "))
 	} else {
 		cli.Out.Note("It is starting. Join its session once it is ready: %s",
 			strings.Join(connectArgv(req, created), " "))
@@ -97,7 +98,7 @@ func buildNewHangar(req Request) (core.NewHangar, error) {
 		return core.NewHangar{}, clierr.New(clierr.KindUsage, "no name given").
 			WithCode("usage.missing_argument").
 			WithHint("A Hangar's name follows the rule for application names, and the two share one "+
-				"set of names in a team.").
+				"set of names in an organization.").
 			WithStep("create one", "outplane", "hangar", "create", "<NAME>")
 	}
 	if strings.TrimSpace(req.Args[0]) == "" {
@@ -260,10 +261,10 @@ func hangarEnvGroups(ctx context.Context, req Request) ([]core.EnvGroup, error) 
 // The server's own message is kept in every case. A taken name is a conflict
 // whatever took it, and the reader needs to know that an application counts,
 // because `hangar list` will not show it. The limit arrives as a plan limit,
-// whose generic advice points at billing; a team's number of Hangars is a fixed
-// maximum rather than a plan setting, so that advice is replaced. A repository
-// the platform cannot see is the server's app create message, explained the
-// same way.
+// whose generic advice points at billing; an organization's number of Hangars
+// is a fixed maximum rather than a plan setting, so that advice is replaced. A
+// repository the platform cannot see is the server's app create message,
+// explained the same way.
 func explainHangarRefusal(err error, spec core.NewHangar) error {
 	e := clierr.AsError(err)
 	if e == nil {
@@ -273,16 +274,16 @@ func explainHangarRefusal(err error, spec core.NewHangar) error {
 	switch {
 	case e.Kind == clierr.KindConflict:
 		return e.WithCode("hangar.name_taken").
-			WithHint("Applications and Hangars share one set of names in a team, so the name %s "+
+			WithHint("Applications and Hangars share one set of names in an organization, so the name %s "+
 				"may belong to either.", spec.Name).
-			WithStep("see the team's Hangars", "outplane", "hangar", "list").
-			WithStep("see the team's applications", "outplane", "app", "list")
+			WithStep("see the organization's Hangars", "outplane", "hangar", "list").
+			WithStep("see the organization's applications", "outplane", "app", "list")
 	case e.Code == "quota.limit_reached":
 		e.NextSteps = nil
 		return e.WithCode("hangar.limit_reached").
-			WithHint("A team can have a fixed number of Hangars, and this one has reached it. "+
+			WithHint("An organization can have a fixed number of Hangars, and this one has reached it. "+
 				"Retrying will not help; deleting one makes room.").
-			WithStep("see the team's Hangars", "outplane", "hangar", "list")
+			WithStep("see the organization's Hangars", "outplane", "hangar", "list")
 	}
 	return explainRepositoryAccess(err, "hangar", spec.Repository)
 }

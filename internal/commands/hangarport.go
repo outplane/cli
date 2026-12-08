@@ -82,8 +82,8 @@ func hangarPortSet(ctx context.Context, req Request) (output.Table, error) {
 	if err := core.CheckHangarPorts(final); err != nil {
 		if e := clierr.AsError(err); e != nil && e.Code == "hangar.port_limit" {
 			return output.Table{}, e.
-				WithStep("close one", withTeam(req, "outplane", "hangar", "port", "unset", hangar.Name, "<PORT>")...).
-				WithStep("see what is open", withTeam(req, "outplane", "hangar", "port", "list", hangar.Name)...)
+				WithStep("close one", withOrg(req, "outplane", "hangar", "port", "unset", hangar.Name, "<PORT>")...).
+				WithStep("see what is open", withOrg(req, "outplane", "hangar", "port", "list", hangar.Name)...)
 		}
 		return output.Table{}, err
 	}
@@ -188,7 +188,7 @@ func portHangar(ctx context.Context, req Request, verb string) (core.Hangar, err
 func noHangar(verb string) error {
 	return clierr.New(clierr.KindUsage, "no Hangar given").
 		WithCode("usage.missing_argument").
-		WithStep("see the team's Hangars", "outplane", "hangar", "list").
+		WithStep("see the organization's Hangars", "outplane", "hangar", "list").
 		WithStep(verb+" a Hangar's ports", "outplane", "hangar", "port", verb, "<HANGAR_NAME>")
 }
 
@@ -200,8 +200,8 @@ func noHangarPort(req Request, verb, example string) error {
 	}
 	return clierr.New(clierr.KindUsage, "no port given").
 		WithCode("usage.missing_argument").
-		WithStep(verb+" one", withTeam(req, "outplane", "hangar", "port", verb, req.Args[0], example)...).
-		WithStep("see what is open", withTeam(req, "outplane", "hangar", "port", "list", req.Args[0])...)
+		WithStep(verb+" one", withOrg(req, "outplane", "hangar", "port", verb, req.Args[0], example)...).
+		WithStep("see what is open", withOrg(req, "outplane", "hangar", "port", "list", req.Args[0])...)
 }
 
 // hangarSpecError renames what parsePortSpecs reports for an application. The
@@ -218,8 +218,8 @@ func hangarSpecError(req Request, err error) error {
 	case "usage.bad_port":
 		e.NextSteps = nil
 		return e.
-			WithStep("a private HTTP port", withTeam(req, "outplane", "hangar", "port", "set", req.Args[0], "3000")...).
-			WithStep("a public one", withTeam(req, "outplane", "hangar", "port", "set", req.Args[0], "3000:http:public")...)
+			WithStep("a private HTTP port", withOrg(req, "outplane", "hangar", "port", "set", req.Args[0], "3000")...).
+			WithStep("a public one", withOrg(req, "outplane", "hangar", "port", "set", req.Args[0], "3000:http:public")...)
 	}
 	return err
 }
@@ -245,15 +245,15 @@ func explainHangarPortRefusal(req Request, err error, hangar core.Hangar, action
 	case clierr.KindNotFound:
 		if strings.Contains(e.Message, "never started") {
 			return e.WithCode("hangar.never_started").
-				WithStep("delete it", withTeam(req, "outplane", "hangar", "delete", hangar.Name)...).
-				WithStep("create it again", withTeam(req, "outplane", "hangar", "create", hangar.Name)...)
+				WithStep("delete it", withOrg(req, "outplane", "hangar", "delete", hangar.Name)...).
+				WithStep("create it again", withOrg(req, "outplane", "hangar", "create", hangar.Name)...)
 		}
 		return e.WithCode("hangar.not_found").
-			WithStep("see the team's Hangars", withTeam(req, "outplane", "hangar", "list")...)
+			WithStep("see the organization's Hangars", withOrg(req, "outplane", "hangar", "list")...)
 	case clierr.KindUpstream:
 		if message, _ := e.Details["apiMessage"].(string); strings.Contains(message, "routing") {
 			e = e.WithCode("hangar.ports_not_applied")
-			list := withTeam(req, "outplane", "hangar", "port", "list", hangar.Name)
+			list := withOrg(req, "outplane", "hangar", "port", "list", hangar.Name)
 			switch {
 			case action == "set":
 				e.Retryable = true
@@ -264,7 +264,7 @@ func explainHangarPortRefusal(req Request, err error, hangar core.Hangar, action
 				e.Retryable = false
 				return e.WithHint("The change was saved, but has not reached the Hangar yet. Saving a "+
 					"port that is still open sends the whole set again and applies it.").
-					WithStep("save the set again", withTeam(req, "outplane", "hangar", "port", "set",
+					WithStep("save the set again", withOrg(req, "outplane", "hangar", "port", "set",
 						hangar.Name, strconv.Itoa(final[0].Port))...).
 					WithStep("see what is saved", list...)
 			default:
@@ -281,7 +281,7 @@ func explainHangarPortRefusal(req Request, err error, hangar core.Hangar, action
 func unknownHangarPort(req Request, hangar core.Hangar, number int) error {
 	e := clierr.New(clierr.KindNotFound, "%s has no port %d open", hangar.Name, number).
 		WithCode("hangar.port_not_found").
-		WithStep("see what is open", withTeam(req, "outplane", "hangar", "port", "list", hangar.Name)...)
+		WithStep("see what is open", withOrg(req, "outplane", "hangar", "port", "list", hangar.Name)...)
 	if names := core.PortNumbers(hangar.Endpoints()); len(names) > 0 {
 		return e.WithHint("It has open: %s.", strings.Join(names, ", ")).
 			WithDetail("availablePorts", names)

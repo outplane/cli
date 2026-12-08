@@ -6,10 +6,9 @@ package registry
 //
 //   - The API has no lookup-by-name endpoint for anything. Every path parameter
 //     is a GUID, so turning "checkout" into an id is entirely the client's job:
-//     list the team's apps and match. That is what Arg.Resolves drives.
-//   - Team-scoped list endpoints require the X-Team-Id header, and the header
-//     is checked before any authentication logic runs. A missing header is a
-//     400, not a 403, even with a perfectly good token.
+//     list the organization's apps and match. That is what Arg.Resolves drives.
+//   - List endpoints name no organization. The token's own organization is the
+//     one listed.
 //   - App list returns the whole set. There is no pagination, no filtering and
 //     no server-side search, so --search filters on the client and the result
 //     is complete rather than a page.
@@ -32,18 +31,19 @@ func init() {
 func appList() Command {
 	return Command{
 		Path:  []string{"app", "list"},
-		Short: "list the applications in a team",
-		Long: "Lists every application in the current team.\n\n" +
-			"The team comes from --team, then OUTPLANE_TEAM_ID, then the linked " +
-			"directory, then the token's own team. Run `outplane status` to see " +
-			"which one is in effect and where it came from.",
+		Short: "list the applications in an organization",
+		Long: "Lists every application in the current organization.\n\n" +
+			"A token from OUTPLANE_TOKEN decides the organization by itself. Otherwise it " +
+			"comes from --org, then OUTPLANE_ORG_ID, then the linked directory, then " +
+			"`outplane org use`. Run `outplane status` to see which one is in effect and " +
+			"where it came from.",
 
 		Risk:         RiskRead,
 		RequiresAuth: true,
 		Session:      SessionAny,
 		Idempotent:   true,
 
-		APICalls: []string{"GET /api/App/GetAppsByTeamId"},
+		APICalls: []string{"GET /api/App/GetAppsByOrganizationId"},
 
 		Flags: []Flag{
 			{
@@ -95,12 +95,12 @@ func appList() Command {
 			},
 		},
 
-		ErrorCodes: []string{"context.no_team", "auth.token_invalid"},
+		ErrorCodes: []string{"auth.token_rejected"},
 		ExitCodes:  []int{0, 2, 3, 8},
 
 		Examples: []Example{
 			{
-				Title:   "list the applications in the current team",
+				Title:   "list the applications in the current organization",
 				Command: "outplane app list",
 				Argv:    []string{"outplane", "app", "list"},
 				Risk:    RiskRead,
@@ -120,10 +120,10 @@ func appList() Command {
 				},
 			},
 			{
-				Title:        "list the applications in a specific team",
-				Command:      "outplane app list --team acme",
-				Argv:         []string{"outplane", "app", "list", "--team", "acme"},
-				Placeholders: map[string]string{"acme": "<TEAM_SLUG>"},
+				Title:        "list the applications in a specific organization",
+				Command:      "outplane app list --org acme",
+				Argv:         []string{"outplane", "app", "list", "--org", "acme"},
+				Placeholders: map[string]string{"acme": "<ORG_SLUG>"},
 				Risk:         RiskRead,
 			},
 		},
@@ -177,7 +177,7 @@ func appGet() Command {
 		Idempotent:   true,
 
 		APICalls: []string{
-			"GET /api/App/GetAppsByTeamId",
+			"GET /api/App/GetAppsByOrganizationId",
 			"GET /api/App/GetAppById/{appId}",
 		},
 
@@ -270,7 +270,7 @@ func appGet() Command {
 			},
 		},
 
-		ErrorCodes: []string{"app.not_found", "app.ambiguous", "context.no_app", "usage.empty_argument", "context.no_team"},
+		ErrorCodes: []string{"app.not_found", "app.ambiguous", "context.no_app", "usage.empty_argument", "auth.token_rejected"},
 		ExitCodes:  []int{0, 2, 3, 5, 8},
 
 		Examples: []Example{
@@ -325,7 +325,7 @@ func appGet() Command {
 				"public port, or a custom domain when no port is public. An app with several " +
 				"ports has one url and several endpoints, so read endpoints when the port " +
 				"matters.",
-			"A name is resolved by listing the team's applications first, so this costs two " +
+			"A name is resolved by listing the organization's applications first, so this costs two " +
 				"requests. Passing the id skips nothing: the id is resolved the same way.",
 			"repository and imageRef are mutually exclusive: a Git-sourced app has the first, " +
 				"a container-registry app has the second. Read source to know which to expect.",
@@ -364,8 +364,9 @@ func appCreate() Command {
 		RequiresAuth: true,
 
 		// A repository the caller can reach is resolved through their GitHub
-		// installation, which belongs to a person rather than to a team. An
-		// image needs no such thing, but the command is declared once.
+		// installation, which belongs to a person rather than to an
+		// organization. An image needs no such thing, but the command is
+		// declared once.
 		Session: SessionUser,
 
 		// Not idempotent: running it twice creates one application and then
@@ -592,7 +593,7 @@ func appScale() Command {
 		SupportsDryRun: true,
 
 		APICalls: []string{
-			"GET /api/App/GetAppsByTeamId",
+			"GET /api/App/GetAppsByOrganizationId",
 			"PUT /api/AppSetting/UpdateScaleSettings/{appId}",
 		},
 
@@ -674,7 +675,7 @@ func appScale() Command {
 			"changed is false when the application already matched, and the command still " +
 				"exits 0: it is a statement of the desired state, not an action.",
 			"A size above the plan's allowance is exit 7, not a validation error. The list of " +
-				"allowed sizes is the team's, not the platform's.",
+				"allowed sizes is the organization's, not the platform's.",
 		},
 
 		Related: []string{"app instances", "app pause", "app resume", "app get"},
@@ -713,7 +714,7 @@ func pauseCommand(verb, short, long string) Command {
 		SupportsDryRun: true,
 
 		APICalls: []string{
-			"GET /api/App/GetAppsByTeamId",
+			"GET /api/App/GetAppsByOrganizationId",
 			"PUT /api/AppSetting/UpdatePauseState/{appId}",
 		},
 
@@ -799,7 +800,7 @@ func appInstances() Command {
 		Idempotent:   true,
 
 		APICalls: []string{
-			"GET /api/App/GetAppsByTeamId",
+			"GET /api/App/GetAppsByOrganizationId",
 			"GET /api/App/GetInstances/{appId}",
 		},
 

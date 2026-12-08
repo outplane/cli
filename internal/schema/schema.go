@@ -105,8 +105,8 @@ type CommandDoc struct {
 	// UnsupportedGlobalArgs names global flags this command rejects, with the
 	// leading dashes so the entries match global_args.
 	//
-	// Without it the schema says --team applies everywhere, and an agent
-	// planning `outplane team use beta --team acme` would be following the
+	// Without it the schema says --org applies everywhere, and an agent
+	// planning `outplane org use beta --org acme` would be following the
 	// contract into a usage error. The exclusion is small and the schema is the
 	// only place an agent can learn it.
 	UnsupportedGlobalArgs []string `json:"unsupported_global_args,omitempty"`

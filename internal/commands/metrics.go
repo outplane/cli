@@ -11,7 +11,7 @@ func init() {
 	register("metrics", metrics)
 }
 
-// metrics reports what the team's applications are using right now.
+// metrics reports what the organization's applications are using right now.
 //
 // It is deliberately a snapshot rather than a history. A terminal cannot draw a
 // trend, and a table of five hundred data points is not a trend either; what a
@@ -19,11 +19,11 @@ func init() {
 // they are paying for.
 //
 // The cost is fixed rather than proportional: one call for the applications and
-// their limits, then one query per metric for the whole team. Naming a single
-// application filters the result and does not make it cheaper, which is worth
-// knowing before calling this in a loop.
+// their limits, then one query per metric for the whole organization. Naming a
+// single application filters the result and does not make it cheaper, which is
+// worth knowing before calling this in a loop.
 func metrics(ctx context.Context, req Request) (output.Table, error) {
-	gw, err := openGateway(req)
+	gw, err := openGateway(ctx, req)
 	if err != nil {
 		return output.Table{}, err
 	}

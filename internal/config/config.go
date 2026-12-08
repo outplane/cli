@@ -1,6 +1,6 @@
 // Package config resolves everything the CLI needs to know before it can make
-// a request: which API to talk to, which credential to use, and which team and
-// application are in play.
+// a request: which API to talk to, which credential to use, and which
+// organization and application are in play.
 //
 // Three things, three jobs, and they are kept apart on purpose:
 //
@@ -13,8 +13,8 @@
 // Resolution order is fixed and identical for every setting: an explicit flag,
 // then an environment variable, then the project link, then the config file,
 // then a built-in default. `outplane config list` prints each value together
-// with where it came from, so that "why is it using that team" is answerable
-// in one command instead of by guesswork.
+// with where it came from, so that "why is it using that organization" is
+// answerable in one command instead of by guesswork.
 package config
 
 import (
@@ -24,7 +24,6 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"strings"
 )
 
 // DefaultAPIURL is where the CLI talks unless told otherwise.
@@ -33,14 +32,14 @@ const DefaultAPIURL = "https://api.outplane.com/api"
 // DefaultLogURL is the gateway that serves an application's own output.
 //
 // A second host, not a path on the API: logs are read straight from the log
-// store's query interface, with the same bearer token and team header. Nothing
-// else in the CLI talks to it.
+// store's query interface, with the same bearer token. Nothing else in the CLI
+// talks to it.
 const DefaultLogURL = "https://loki.outplane.com"
 
 // DefaultMetricsURL is the gateway that serves resource usage.
 //
-// A third host, reached exactly like the log gateway: same bearer token, same
-// team header, its own query language. Only `metrics` talks to it.
+// A third host, reached exactly like the log gateway: same bearer token, its own
+// query language. Only `metrics` talks to it.
 const DefaultMetricsURL = "https://metrics.outplane.com"
 
 // Source says where a resolved value came from. It exists so that every
@@ -61,9 +60,11 @@ const (
 	// leak.
 	SourceKeychain       Source = "keychain"
 	SourceCredentialFile Source = "credential file"
-	SourceToken          Source = "token claim"
-	SourceDefault        Source = "default"
-	SourceUnset          Source = "unset"
+	// SourceToken means the organization is the token's own: a supplied
+	// token decides it, whatever else is configured.
+	SourceToken   Source = "token"
+	SourceDefault Source = "default"
+	SourceUnset   Source = "unset"
 )
 
 // Value is a resolved setting together with its origin.
@@ -92,9 +93,9 @@ type File struct {
 
 // Profile is one account context.
 type Profile struct {
-	APIURL   string `json:"apiUrl,omitempty"`
-	TeamID   string `json:"teamId,omitempty"`
-	TeamSlug string `json:"teamSlug,omitempty"`
+	APIURL  string `json:"apiUrl,omitempty"`
+	OrgID   string `json:"orgId,omitempty"`
+	OrgSlug string `json:"orgSlug,omitempty"`
 }
 
 type OutputPrefs struct {
@@ -110,20 +111,46 @@ type UpdatePrefs struct {
 // and read by walking up from the working directory, so that subdirectories of
 // a repository inherit it.
 //
-// It is gitignored rather than committed: teamId is per-user in a
-// multi-team organisation, and committing it means a colleague's CLI silently
-// targets someone else's team.
+// It is gitignored rather than committed: the organization is per-user when
+// people belong to several, and committing it means a colleague's CLI silently
+// targets someone else's organization.
 //
 // It never carries the API address: a link can arrive in a cloned repository,
 // and the address decides where the token is sent.
 type Link struct {
-	TeamID   string `json:"teamId,omitempty"`
-	TeamSlug string `json:"teamSlug,omitempty"`
-	AppID    string `json:"appId,omitempty"`
-	AppName  string `json:"appName,omitempty"`
+	OrgID   string `json:"orgId,omitempty"`
+	OrgSlug string `json:"orgSlug,omitempty"`
+	AppID   string `json:"appId,omitempty"`
+	AppName string `json:"appName,omitempty"`
 
 	// path is where this was loaded from, for `outplane status`. Not persisted.
 	path string
+}
+
+// UnmarshalJSON also reads a link written before organizations replaced teams.
+//
+// Such a link names its organization as teamId and teamSlug. The values are
+// the same ones, only the keys changed, and a link sits in a project directory
+// where nobody would think to rewrite it. Reading the old keys keeps every
+// existing link working; the next `outplane link` writes the new ones.
+func (l *Link) UnmarshalJSON(raw []byte) error {
+	type fields Link
+	var v struct {
+		fields
+		TeamID   string `json:"teamId"`
+		TeamSlug string `json:"teamSlug"`
+	}
+	if err := json.Unmarshal(raw, &v); err != nil {
+		return err
+	}
+	*l = Link(v.fields)
+	if l.OrgID == "" {
+		l.OrgID = v.TeamID
+	}
+	if l.OrgSlug == "" {
+		l.OrgSlug = v.TeamSlug
+	}
+	return nil
 }
 
 // Path reports the file this link was read from.
@@ -135,15 +162,21 @@ type Resolved struct {
 	LogURL     Value
 	MetricsURL Value
 	Token      Value
-	TeamID     Value
-	TeamSlug   Value
+	OrgID      Value
+	OrgSlug    Value
 	AppID      Value
 
-	// TeamError explains why no team could be resolved, when none could. It is
-	// carried rather than returned so that commands which need no credential
-	// still run: `schema`, `version` and `help` must work on a machine that has
-	// never been logged in.
-	TeamError error
+	// RequestedOrg is the organization an explicit --org asked for. It is kept
+	// for a supplied token whose organization is not known yet: whether the two
+	// agree can only be checked once the API has said which organization the
+	// token belongs to. See cli.Context.
+	RequestedOrg string
+
+	// OrgError explains why no organization could be resolved, when none
+	// could. It is carried rather than returned so that commands which need no
+	// credential still run: `schema`, `version` and `help` must work on a
+	// machine that has never been logged in.
+	OrgError error
 
 	// File and Link are the underlying sources, exposed so that `status` and
 	// `config list` can report detail without re-reading anything.
@@ -160,7 +193,7 @@ type Resolved struct {
 type Overrides struct {
 	APIURL string
 	Token  string
-	Team   string
+	Org    string
 	App    string
 }
 
@@ -187,9 +220,10 @@ func Resolve(ov Overrides) (Resolved, error) {
 	// which exists to fix it, included. One bad file bricked the tool exactly
 	// where it was needed.
 	//
-	// It is also recorded as TeamError below, because a link that cannot be
-	// read might have named a different team, and silently falling through to
-	// the active one would act on the wrong team without saying so.
+	// It is also recorded as OrgError below, because a link that cannot be
+	// read might have named a different organization, and silently falling
+	// through to the active one would act on the wrong organization without
+	// saying so.
 	link, linkErr := FindLink("")
 	r.Link = link
 	r.LinkError = linkErr
@@ -211,31 +245,32 @@ func Resolve(ov Overrides) (Resolved, error) {
 		Value{DefaultMetricsURL, SourceDefault},
 	)
 
-	// Team and credential are resolved together, because with team-scoped
-	// tokens they are one decision rather than two. Asking "which team" and
-	// then "which token" separately is how a CLI ends up sending team A's
-	// header with team B's token and reporting a confusing 403.
-	r.TeamID, r.TeamSlug, r.Token, r.TeamError = resolveTeamAndToken(ov, link, profile)
+	// Organization and credential are resolved together, because with
+	// organization-scoped tokens they are one decision rather than two. Asking
+	// "which organization" and then "which token" separately is how a CLI ends
+	// up believing it acts on organization A while its token acts on B.
+	r.OrgID, r.OrgSlug, r.Token, r.OrgError = resolveOrgAndToken(ov, link, profile)
+	r.RequestedOrg = ov.Org
 
 	// An unreadable link outranks whatever was resolved above, because it may
-	// have named a team other than the one that won. Commands needing a
-	// credential stop here with something they can act on; `status` and
+	// have named an organization other than the one that won. Commands needing
+	// a credential stop here with something they can act on; `status` and
 	// `unlink`, which need none, carry on and deal with it.
 	if linkErr != nil {
-		r.TeamError = linkErr
+		r.OrgError = linkErr
 	}
 
-	// COLLISION 2: an explicit team that is not the linked directory's team.
+	// COLLISION 2: an explicit organization that is not the linked directory's.
 	//
-	// The link file records an app id AND the team it belongs to. If the caller
-	// names a different team, that app id is meaningless: an app belongs to one
-	// team, so carrying it across would send a stranger's id to the server and
-	// produce a 404 that blames the wrong thing.
+	// The link file records an app id AND the organization it belongs to. If
+	// the caller names a different organization, that app id is meaningless: an
+	// app belongs to one organization, so carrying it across would send a
+	// stranger's id to the server and produce a 404 that blames the wrong thing.
 	//
-	// The link's app is therefore dropped, not translated. An explicit --team
-	// says "operate on that team", and the honest reading of that is "and not
-	// on this directory's app".
-	linkAppUsable := link != nil && teamsAgree(link, r.TeamID.Value, r.TeamSlug.Value)
+	// The link's app is therefore dropped, not translated. An explicit --org
+	// says "operate on that organization", and the honest reading of that is
+	// "and not on this directory's app".
+	linkAppUsable := link != nil && orgsAgree(link, r.OrgID.Value, r.OrgSlug.Value)
 
 	appCandidates := []Value{
 		{ov.App, SourceFlag},
@@ -264,29 +299,6 @@ func linkValue(l *Link, get func(*Link) string) Value {
 		return Value{}
 	}
 	return Value{get(l), SourceLink}
-}
-
-// decodeJWTClaims reads a JWT payload WITHOUT verifying the signature.
-//
-// That is correct here and worth stating plainly, because unverified JWT
-// parsing is usually a bug: we are not making a trust decision. The server
-// verifies the token on every request. All we want is to read the team out of
-// a credential the user gave us, so that we can address the right team. A
-// forged token buys nothing, because the server would reject it.
-func decodeJWTClaims(token string) (map[string]any, error) {
-	parts := strings.Split(token, ".")
-	if len(parts) != 3 {
-		return nil, errors.New("not a JWT")
-	}
-	payload, err := base64URLDecode(parts[1])
-	if err != nil {
-		return nil, err
-	}
-	var claims map[string]any
-	if err := json.Unmarshal(payload, &claims); err != nil {
-		return nil, err
-	}
-	return claims, nil
 }
 
 // ── file locations ──────────────────────────────────────────────────────
@@ -500,20 +512,25 @@ func writeAtomic(path string, data []byte, mode os.FileMode) error {
 	return os.Rename(tmpName, path)
 }
 
-// teamsAgree reports whether a link file refers to the team that was resolved
-// for this invocation.
+// orgsAgree reports whether a link file refers to the organization that was
+// resolved for this invocation.
 //
-// A link written before the team was ever recorded (no teamId, no teamSlug) is
-// treated as agreeing: it predates this check, and refusing to use it would
-// break directories linked by an earlier version for no safety gain.
-func teamsAgree(link *Link, teamID, teamSlug string) bool {
-	if link.TeamID == "" && link.TeamSlug == "" {
+// Two cases are treated as agreeing, because neither can be shown to disagree:
+// a link that records no organization at all, written by a release that
+// predates this check, and a supplied token whose organization is not known
+// yet. The API refuses an app outside the token's organization in the second
+// case, so nothing is acted on in the wrong place.
+func orgsAgree(link *Link, orgID, orgSlug string) bool {
+	if link.OrgID == "" && link.OrgSlug == "" {
 		return true
 	}
-	if link.TeamID != "" && link.TeamID == teamID {
+	if orgID == "" && orgSlug == "" {
 		return true
 	}
-	if link.TeamSlug != "" && teamSlug != "" && link.TeamSlug == teamSlug {
+	if link.OrgID != "" && link.OrgID == orgID {
+		return true
+	}
+	if link.OrgSlug != "" && orgSlug != "" && link.OrgSlug == orgSlug {
 		return true
 	}
 	return false

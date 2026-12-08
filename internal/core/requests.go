@@ -69,7 +69,7 @@ type HTTPRequest struct {
 func (r HTTPRequest) cursor() string { return r.atNs }
 
 // RequestFilter narrows an access-log query. Every field is optional, and an
-// empty filter means every request the team received.
+// empty filter means every request the organization received.
 type RequestFilter struct {
 	// App is one application's name. It is matched against the proxy's service
 	// name rather than a label, because there is no label for it.
@@ -90,14 +90,14 @@ type RequestFilter struct {
 
 // BuildRequestQuery assembles the selector and its filters.
 //
-// The order is deliberate and is what keeps a busy team's query cheap: label
-// matchers first, because they select streams without reading anything; then
-// the text filter, which reads lines but does not parse them; then the parse,
-// which only the app filter needs.
+// The order is deliberate and is what keeps a busy organization's query cheap:
+// label matchers first, because they select streams without reading anything;
+// then the text filter, which reads lines but does not parse them; then the
+// parse, which only the app filter needs.
 func BuildRequestQuery(f RequestFilter) string {
 	// request_host is on every access-log stream and on nothing else, so this
-	// is "all HTTP traffic". The team is scoped by the gateway path, the same
-	// way the console scopes it.
+	// is "all HTTP traffic". The organization is scoped by the gateway path,
+	// the same way the console scopes it.
 	matchers := []string{`request_host=~".+"`}
 	if m := labelMatcher("request_method", f.Methods); m != "" {
 		matchers = append(matchers, m)
@@ -113,9 +113,10 @@ func BuildRequestQuery(f RequestFilter) string {
 	}
 
 	if f.App != "" {
-		// The service name is `{team}-{n}-{app}-{host}-{hash}@kubernetescrd`,
-		// so the application appears between two dashes. Application names
-		// cannot contain a dash, which is what makes this unambiguous.
+		// The service name is
+		// `{organization}-{n}-{app}-{host}-{hash}@kubernetescrd`, so the
+		// application appears between two dashes. Application names cannot
+		// contain a dash, which is what makes this unambiguous.
 		q += fmt.Sprintf(" | json | ServiceName=~`.*-%s-.*`", regexp.QuoteMeta(f.App))
 	}
 
@@ -212,8 +213,8 @@ type accessLogDTO struct {
 // wrote in a shape this release does not know; dropping one is better than
 // failing the whole query, and better than emitting a row of zeroes that reads
 // like a real request that took no time and returned no status.
-func QueryRequests(ctx context.Context, c *api.Client, base, teamSlug, query string, w LogWindow) ([]HTTPRequest, error) {
-	entries, err := queryRange(ctx, c, base, teamSlug, query, w)
+func QueryRequests(ctx context.Context, c *api.Client, base, orgSlug, query string, w LogWindow) ([]HTTPRequest, error) {
+	entries, err := queryRange(ctx, c, base, orgSlug, query, w)
 	if err != nil {
 		return nil, err
 	}
@@ -231,7 +232,7 @@ func QueryRequests(ctx context.Context, c *api.Client, base, teamSlug, query str
 		out = append(out, HTTPRequest{
 			At:           nsToTime(e.atNs),
 			atNs:         e.atNs,
-			App:          appFromService(teamSlug, d.ServiceName),
+			App:          appFromService(orgSlug, d.ServiceName),
 			Method:       d.RequestMethod,
 			Status:       d.DownstreamCode,
 			Path:         d.RequestPath,
@@ -252,17 +253,17 @@ func QueryRequests(ctx context.Context, c *api.Client, base, teamSlug, query str
 
 // appFromService recovers the application name from the proxy's service name.
 //
-// The shape is `{team}-{n}-{app}-{host}-{hash}@kubernetescrd`, where the host
-// has had its dots turned into dashes. The team is stripped by name because it
-// may contain dashes itself; what follows is a number, and after that is the
-// application.
+// The shape is `{organization}-{n}-{app}-{host}-{hash}@kubernetescrd`, where
+// the host has had its dots turned into dashes. The organization is stripped by
+// name because it may contain dashes itself; what follows is a number, and
+// after that is the application.
 //
 // An unrecognised shape returns nothing rather than a guess. The service name
 // is reported alongside, so a reader still sees where the request went, and the
 // day the proxy's naming changes this goes quiet instead of confidently
 // attributing requests to the wrong application.
-func appFromService(teamSlug, service string) string {
-	rest, ok := strings.CutPrefix(service, teamSlug+"-")
+func appFromService(orgSlug, service string) string {
+	rest, ok := strings.CutPrefix(service, orgSlug+"-")
 	if !ok {
 		return ""
 	}

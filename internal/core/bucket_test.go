@@ -117,7 +117,7 @@ func TestBucketPermissions(t *testing.T) {
 func TestDecodeBucket(t *testing.T) {
 	raw := `{"id":"00000000-0000-4000-8000-0000000000d1","name":"uploads",` +
 		`"providerBucketName":"uploads-a1b2c3d4","isPublic":true,` +
-		`"teamId":"00000000-0000-4000-8000-0000000000c1","endpoint":"https://bucket.example.test",` +
+		`"orgId":"00000000-0000-4000-8000-0000000000c1","endpoint":"https://bucket.example.test",` +
 		`"region":"auto","url":"https://uploads-a1b2c3d4.bucket.example.test",` +
 		`"createdDate":"2026-06-15T17:17:26"}`
 

@@ -11,7 +11,7 @@ import (
 
 // Credentials for pulling from a private container registry.
 //
-// The platform stores one per team and uses it when an application's image
+// The platform stores one per organization and uses it when an application's image
 // comes from somewhere that needs a login. There are three endpoints and no
 // update: changing a password means deleting the credential and creating it
 // again, which is the server's shape and not a simplification made here.
@@ -41,10 +41,10 @@ type registryCredentialDTO struct {
 	CreatedDate string `json:"createdDate"`
 }
 
-// ListRegistryCredentials returns the team's credentials, sorted by name.
+// ListRegistryCredentials returns the organization's credentials, sorted by name.
 func ListRegistryCredentials(ctx context.Context, c *api.Client) ([]RegistryCredential, error) {
 	var dtos []registryCredentialDTO
-	if err := c.Get(ctx, "/RegistryCredential/GetByTeamId", &dtos); err != nil {
+	if err := c.Get(ctx, "/RegistryCredential/GetByOrganizationId", &dtos); err != nil {
 		return nil, err
 	}
 
@@ -116,7 +116,7 @@ type RegistryCredentialNotFoundError struct {
 }
 
 func (e *RegistryCredentialNotFoundError) Error() string {
-	return fmt.Sprintf("no registry credential called %q in this team", e.Ref)
+	return fmt.Sprintf("no registry credential called %q in this organization", e.Ref)
 }
 
 func registryCredentialNames(creds []RegistryCredential) []string {

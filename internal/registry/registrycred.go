@@ -36,8 +36,8 @@ func registryFields() []Field {
 func registryList() Command {
 	return Command{
 		Path:  []string{"registry", "list"},
-		Short: "list the team's private registry credentials",
-		Long: "Lists the credentials this team can pull private images with.\n\n" +
+		Short: "list the organization's private registry credentials",
+		Long: "Lists the credentials this organization can pull private images with.\n\n" +
 			"Passwords are not here. The platform stores them write-only and no endpoint " +
 			"returns one, so a credential whose password is lost is replaced rather than " +
 			"read.",
@@ -47,16 +47,16 @@ func registryList() Command {
 		Session:      SessionAny,
 		Idempotent:   true,
 
-		APICalls: []string{"GET /api/RegistryCredential/GetByTeamId"},
+		APICalls: []string{"GET /api/RegistryCredential/GetByOrganizationId"},
 
 		OutputFields: registryFields(),
 
-		ErrorCodes: []string{"context.no_team"},
+		ErrorCodes: []string{"auth.token_rejected"},
 		ExitCodes:  []int{0, 2, 3, 8},
 
 		Examples: []Example{
 			{
-				Title:   "what this team can pull with",
+				Title:   "what this organization can pull with",
 				Command: "outplane registry list",
 				Argv:    []string{"outplane", "registry", "list"},
 				Risk:    RiskRead,
@@ -83,7 +83,7 @@ func registryList() Command {
 		AutomationNotes: []string{
 			"No password is ever returned, by this or any other command. A credential is " +
 				"replaced rather than inspected.",
-			"An empty list is not an error. It means every image this team runs is public.",
+			"An empty list is not an error. It means every image this organization runs is public.",
 			"The credential is chosen by the platform when an image is pulled, by matching " +
 				"the server. Nothing binds one to an application here.",
 		},
@@ -152,7 +152,7 @@ func registryCreate() Command {
 			"registry.password_unreadable",
 			"usage.conflicting_flags",
 			"usage.missing_argument",
-			"context.no_team",
+			"auth.token_rejected",
 		},
 		ExitCodes: []int{0, 2, 3, 6, 8},
 
@@ -225,7 +225,7 @@ func registryDelete() Command {
 		SupportsDryRun: true,
 
 		APICalls: []string{
-			"GET /api/RegistryCredential/GetByTeamId",
+			"GET /api/RegistryCredential/GetByOrganizationId",
 			"DELETE /api/RegistryCredential/Delete/{id}",
 		},
 
@@ -252,7 +252,7 @@ func registryDelete() Command {
 			"registry.confirm_name_mismatch",
 			"confirmation.required",
 			"usage.missing_argument",
-			"context.no_team",
+			"auth.token_rejected",
 		},
 		ExitCodes: []int{0, 2, 3, 4, 5, 8},
 

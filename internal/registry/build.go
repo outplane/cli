@@ -54,7 +54,7 @@ func buildGet() Command {
 		Idempotent:   true,
 
 		APICalls: []string{
-			"GET /api/App/GetAppsByTeamId",
+			"GET /api/App/GetAppsByOrganizationId",
 			"GET /api/App/GetAppById/{appId}",
 		},
 
@@ -315,7 +315,7 @@ func appRename() Command {
 		SupportsDryRun: true,
 
 		APICalls: []string{
-			"GET /api/App/GetAppsByTeamId",
+			"GET /api/App/GetAppsByOrganizationId",
 			"PUT /api/AppSetting/UpdateDisplayName/{appId}",
 		},
 

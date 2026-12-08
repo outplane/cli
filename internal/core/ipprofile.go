@@ -18,9 +18,9 @@ import (
 // means everything not listed stops reaching what it is attached to.
 //
 // The shape mirrors environment variable groups exactly, because the thing is
-// the same shape: a team-level object, assigned to applications, removed by the
-// assignment's own id rather than by the pair. The commands mirror them too, so
-// somebody who has used one has used both.
+// the same shape: an organization-level object, assigned to applications,
+// removed by the assignment's own id rather than by the pair. The commands
+// mirror them too, so somebody who has used one has used both.
 //
 // A database assignment is a separate record on the server, but it is made and
 // removed through the same two endpoints as an application's: the request names
@@ -125,10 +125,10 @@ const (
 	MaxCIDRLength           = 45
 )
 
-// ListIPProfiles returns the team's profiles, sorted by name.
+// ListIPProfiles returns the organization's profiles, sorted by name.
 func ListIPProfiles(ctx context.Context, c *api.Client) ([]IPProfile, error) {
 	var dtos []ipProfileDTO
-	if err := c.Get(ctx, "/IPAccessProfile/GetByTeamId", &dtos); err != nil {
+	if err := c.Get(ctx, "/IPAccessProfile/GetByOrganizationId", &dtos); err != nil {
 		return nil, err
 	}
 
@@ -349,7 +349,7 @@ type IPProfileNotFoundError struct {
 }
 
 func (e *IPProfileNotFoundError) Error() string {
-	return fmt.Sprintf("no IP profile called %q in this team", e.Ref)
+	return fmt.Sprintf("no IP profile called %q in this organization", e.Ref)
 }
 
 func ipProfileNames(profiles []IPProfile) []string {

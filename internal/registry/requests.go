@@ -27,7 +27,7 @@ func requests() Command {
 		Short: "show the HTTP requests an application received",
 		Long: "Prints the HTTP traffic that reached an application: when, from where, " +
 			"what was asked, what was answered and how long it took.\n\n" +
-			"With no argument it covers every application in the team, which is what you " +
+			"With no argument it covers every application in the organization, which is what you " +
 			"want before you know where a problem is. Name one to narrow it.\n\n" +
 			"This is the proxy's record, so it exists whether or not the application " +
 			"printed anything. For what the application itself printed, use `outplane logs`.",
@@ -40,12 +40,12 @@ func requests() Command {
 		LongRunning: true,
 		Streams:     StreamNDJSON,
 
-		APICalls: []string{"GET {logGateway}/{team}/loki/api/v1/query_range"},
+		APICalls: []string{"GET {logGateway}/{organization}/loki/api/v1/query_range"},
 
 		Args: []Arg{
 			{
 				Name:     "app",
-				Short:    "application name or id. Omit for the whole team",
+				Short:    "application name or id. Omit for the whole organization",
 				Required: false,
 				Resolves: "app",
 			},
@@ -133,7 +133,6 @@ func requests() Command {
 		},
 
 		ErrorCodes: []string{
-			"logs.no_team_slug",
 			"app.not_found",
 			"usage.bad_status",
 			"usage.bad_method",

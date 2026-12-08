@@ -21,7 +21,7 @@ func init() {
 	register("env group unassign", envGroupUnassign)
 }
 
-// envGroupList reports the team's shared variable sets.
+// envGroupList reports the organization's shared variable sets.
 func envGroupList(ctx context.Context, req Request) (output.Table, error) {
 	client, err := req.CLI.APIClient()
 	if err != nil {
@@ -502,7 +502,7 @@ func targetEnvGroup(ctx context.Context, req Request, verb string) (core.EnvGrou
 	if len(req.Args) == 0 {
 		return core.EnvGroup{}, clierr.New(clierr.KindUsage, "no group given").
 			WithCode("usage.missing_argument").
-			WithStep("see the team's groups", "outplane", "env", "group", "list").
+			WithStep("see the organization's groups", "outplane", "env", "group", "list").
 			WithStep(verb+" one", "outplane", "env", "group", verb, "<GROUP_NAME>")
 	}
 	if strings.TrimSpace(req.Args[0]) == "" {
@@ -532,12 +532,12 @@ func resolveEnvGroup(ctx context.Context, req Request, ref string) (core.EnvGrou
 	if errors.As(err, &notFound) {
 		e := clierr.New(clierr.KindNotFound, "%v", notFound).
 			WithCode("envgroup.not_found").
-			WithStep("see the team's groups", "outplane", "env", "group", "list")
+			WithStep("see the organization's groups", "outplane", "env", "group", "list")
 		if len(notFound.Available) > 0 {
-			e = e.WithHint("This team has: %s.", strings.Join(notFound.Available, ", ")).
+			e = e.WithHint("This organization has: %s.", strings.Join(notFound.Available, ", ")).
 				WithDetail("availableGroups", notFound.Available)
 		} else {
-			e = e.WithHint("This team has no variable groups yet.")
+			e = e.WithHint("This organization has no variable groups yet.")
 		}
 		return core.EnvGroup{}, e
 	}

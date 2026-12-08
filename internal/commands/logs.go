@@ -20,7 +20,7 @@ func init() {
 // busy application's full output back and discarding most of it would fail at
 // exactly the moment somebody needs to read it.
 func logs(ctx context.Context, req Request) (output.Table, error) {
-	gw, err := openGateway(req)
+	gw, err := openGateway(ctx, req)
 	if err != nil {
 		return output.Table{}, err
 	}
@@ -34,9 +34,9 @@ func logs(ctx context.Context, req Request) (output.Table, error) {
 		return output.Table{}, err
 	}
 
-	query := core.BuildRuntimeQuery(gw.teamSlug, filter)
+	query := core.BuildRuntimeQuery(gw.orgSlug, filter)
 	fetch := func(ctx context.Context, w core.LogWindow) ([]core.LogLine, error) {
-		return core.QueryLogs(ctx, gw.client, gw.base, gw.teamSlug, query, w)
+		return core.QueryLogs(ctx, gw.client, gw.base, gw.orgSlug, query, w)
 	}
 
 	lines, err := fetch(ctx, window)
@@ -45,9 +45,9 @@ func logs(ctx context.Context, req Request) (output.Table, error) {
 	}
 
 	showTimes := req.Flags.Bool("timestamps")
-	// Names are prefixed only when the query spans the team, where a line with
-	// no name is unattributable. For one application it would repeat the name
-	// the reader just typed on every line.
+	// Names are prefixed only when the query spans the organization, where a
+	// line with no name is unattributable. For one application it would repeat
+	// the name the reader just typed on every line.
 	showApp := len(filter.Apps) != 1
 	print := func(items []core.LogLine) { printLines(req, items, showTimes, showApp) }
 

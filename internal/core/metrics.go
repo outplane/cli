@@ -16,8 +16,8 @@ import (
 // Resource usage, from the metrics gateway.
 //
 // A second host, like the log gateway, reached with the same credential and
-// scoped to the team by the same header. The queries below are the console's,
-// and two details in them are load-bearing:
+// scoped to the organization by the same header. The queries below are the
+// console's, and two details in them are load-bearing:
 //
 //   - The application name is not a label. It is cut out of the pod name by the
 //     server, which works because an application name cannot contain a dash and
@@ -78,9 +78,9 @@ func byApp(aggregate, metric string) string {
 // usageQueries is every query one `metrics` invocation runs, and the only place
 // that says what each one means.
 //
-// They are not filtered by application. The gateway already scopes to the team,
-// the payload is one sample per app either way, and asking for everything means
-// naming one application costs exactly what naming none does.
+// They are not filtered by application. The gateway already scopes to the
+// organization, the payload is one sample per app either way, and asking for
+// everything means naming one application costs exactly what naming none does.
 func usageQueries() []usageQuery {
 	rate := func(metric, selector string) string {
 		return fmt.Sprintf("rate(%s{%s}[2m])", metric, selector)
@@ -227,8 +227,8 @@ type VolumeUsage struct {
 	Percent *int
 }
 
-// QueryVolumeUsage reports the last known fill of every volume in the team, by
-// volume id.
+// QueryVolumeUsage reports the last known fill of every volume in the
+// organization, by volume id.
 //
 // A volume with no sample in the window is absent rather than zero. One that
 // has never been mounted has not been measured, which is not the same as empty.

@@ -16,7 +16,7 @@ func init() {
 
 // deployList reports deployment history.
 //
-// With no application it reports the team's, which is the view that answers
+// With no application it reports the organization's, which is the view that answers
 // "what has been going on here" after a weekend. With one, it reports that
 // application's, which is what somebody wants while they are working on it.
 // The two come from different endpoints and are the same rows.
@@ -38,13 +38,13 @@ func deployList(ctx context.Context, req Request) (output.Table, error) {
 
 	// The two sources know different things, and the difference reaches the
 	// output. The per-application endpoint returns everything, so the complete
-	// count is known and reported. The team-wide one paginates and offers no
-	// count, so one extra row is requested: getting it back is the only way to
-	// learn that more exist, and it is dropped before printing.
+	// count is known and reported. The organization-wide one paginates and
+	// offers no count, so one extra row is requested: getting it back is the
+	// only way to learn that more exist, and it is dropped before printing.
 	var deployments []core.Deployment
 	total := 0
 	if app.ID == "" {
-		deployments, err = core.ListTeamDeployments(ctx, client, limit+1)
+		deployments, err = core.ListOrgDeployments(ctx, client, limit+1)
 	} else {
 		deployments, err = core.ListDeployments(ctx, client, app.ID, app.Name)
 		total = len(deployments)
@@ -106,7 +106,7 @@ func deployGet(ctx context.Context, req Request) (output.Table, error) {
 }
 
 // optionalApp resolves an application argument that may be absent, where absent
-// means the whole team rather than an error.
+// means the whole organization rather than an error.
 //
 // It differs from targetApp in exactly that: targetApp refuses when there is
 // nothing to act on, because a deploy or a delete has to have a target. A list

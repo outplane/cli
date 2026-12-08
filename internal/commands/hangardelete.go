@@ -80,7 +80,7 @@ func hangarConfirmation(req Request, hangar core.Hangar, hint string, args ...an
 	return clierr.New(clierr.KindConfirmation, "deleting %s needs confirmation", hangar.Name).
 		WithCode("confirmation.required").
 		WithHint(hint, args...).
-		WithConfirmCommand(withTeam(req, "outplane", "hangar", "delete", hangar.Name,
+		WithConfirmCommand(withOrg(req, "outplane", "hangar", "delete", hangar.Name,
 			"--yes", "--confirm-name", hangar.Name)...)
 }
 

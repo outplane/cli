@@ -71,7 +71,7 @@ func setHangarPaused(ctx context.Context, req Request, paused bool) (output.Tabl
 	if paused {
 		req.CLI.Out.Note("Paused %s. Its machine is stopping; files under /home/hangar, its ports and its "+
 			"variables stay.", hangar.Name)
-		req.CLI.Out.Note("Resume: %s", strings.Join(withTeam(req, "outplane", "hangar", "resume", hangar.Name), " "))
+		req.CLI.Out.Note("Resume: %s", strings.Join(withOrg(req, "outplane", "hangar", "resume", hangar.Name), " "))
 	} else {
 		req.CLI.Out.Note("Resumed %s. It is starting on a new machine with the same disk, in under a "+
 			"minute. A ready status in the first few seconds can still be from before the pause.", hangar.Name)
@@ -95,7 +95,7 @@ func explainHangarPauseRefusal(req Request, err error, hangar core.Hangar) error
 	switch e.Kind {
 	case clierr.KindNotFound:
 		return e.WithCode("hangar.not_found").
-			WithStep("see the team's Hangars", withTeam(req, "outplane", "hangar", "list")...)
+			WithStep("see the organization's Hangars", withOrg(req, "outplane", "hangar", "list")...)
 	case clierr.KindConflict:
 		e = e.WithCode("hangar.never_started")
 		switch hangar.Status {
@@ -107,8 +107,8 @@ func explainHangarPauseRefusal(req Request, err error, hangar core.Hangar) error
 		e.Retryable = false
 		return e.WithHint("A Hangar that never started has no machine to stop or start, and retrying "+
 			"will not help. Deleting it and creating it again is the way back.").
-			WithStep("delete it", withTeam(req, "outplane", "hangar", "delete", hangar.Name)...).
-			WithStep("create it again", withTeam(req, "outplane", "hangar", "create", hangar.Name)...)
+			WithStep("delete it", withOrg(req, "outplane", "hangar", "delete", hangar.Name)...).
+			WithStep("create it again", withOrg(req, "outplane", "hangar", "create", hangar.Name)...)
 	}
 	return err
 }

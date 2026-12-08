@@ -62,8 +62,8 @@ func groupFields() []Field {
 func envGroupList() Command {
 	return Command{
 		Path:  []string{"env", "group", "list"},
-		Short: "list the team's shared variable groups",
-		Long: "Lists the variable groups in the team.\n\n" +
+		Short: "list the organization's shared variable groups",
+		Long: "Lists the variable groups in the organization.\n\n" +
 			"A group holds variables that several applications share. An application also " +
 			"has its own variables, which `outplane env list` reports and which win when " +
 			"the same key is in both.",
@@ -73,10 +73,10 @@ func envGroupList() Command {
 		Session:      SessionAny,
 		Idempotent:   true,
 
-		APICalls:     []string{"GET /api/EnvVariableGroup/GetByTeamId"},
+		APICalls:     []string{"GET /api/EnvVariableGroup/GetByOrganizationId"},
 		OutputFields: groupFields(),
 
-		ErrorCodes: []string{"context.no_team"},
+		ErrorCodes: []string{"auth.token_rejected"},
 		ExitCodes:  []int{0, 2, 3, 8},
 
 		Examples: []Example{
@@ -131,7 +131,7 @@ func envGroupGet() Command {
 		Idempotent:   true,
 
 		APICalls: []string{
-			"GET /api/EnvVariableGroup/GetByTeamId",
+			"GET /api/EnvVariableGroup/GetByOrganizationId",
 			"GET /api/EnvVariableGroup/GetById/{groupId}",
 		},
 
@@ -414,7 +414,7 @@ func assignmentCommand(verb, short, long string) Command {
 		SupportsDryRun: true,
 
 		APICalls: []string{
-			"GET /api/Hangar/GetHangarsByTeamId (with --hangar)",
+			"GET /api/Hangar/GetHangarsByOrganizationId (with --hangar)",
 			"GET /api/EnvVariableGroup/GetAssignedGroupsByAppId/{appId}",
 			"POST /api/EnvVariableGroup/Assign",
 			"DELETE /api/EnvVariableGroup/Unassign/{assignmentId}",

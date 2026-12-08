@@ -13,9 +13,10 @@ type Deployment struct {
 	ID    int    `json:"deploymentId"`
 	AppID string `json:"appId"`
 
-	// App is the application's name. The API fills it in only on the team-wide
-	// feed, where a row would otherwise be unattributable; when a caller asked
-	// about one application it already knows the answer and passes it in.
+	// App is the application's name. The API fills it in only on the
+	// organization-wide feed, where a row would otherwise be unattributable;
+	// when a caller asked about one application it already knows the answer and
+	// passes it in.
 	App string `json:"app"`
 
 	// Status is the decoded AppDeploymentStatus. An unrecognised value arrives
@@ -122,15 +123,15 @@ func ListDeployments(ctx context.Context, c *api.Client, appID, appName string) 
 	return decodeDeployments(dtos, appName), nil
 }
 
-// ListTeamDeployments returns the most recent deployments across the team.
+// ListOrgDeployments returns the most recent deployments across the organization.
 //
 // This endpoint is the only paginated one in the API, and it pages from one
 // rather than from zero. A caller wanting "the last twenty" asks for the first
 // page of twenty; there is no cursor and no total, so there is nothing to
 // report about what lies beyond it.
-func ListTeamDeployments(ctx context.Context, c *api.Client, limit int) ([]Deployment, error) {
+func ListOrgDeployments(ctx context.Context, c *api.Client, limit int) ([]Deployment, error) {
 	var dtos []deploymentListDTO
-	path := fmt.Sprintf("/AppDeployment/GetAppDeploymentsByTeamId/1/%d", limit)
+	path := fmt.Sprintf("/AppDeployment/GetAppDeploymentsByOrganizationId/1/%d", limit)
 	if err := c.Get(ctx, path, &dtos); err != nil {
 		return nil, err
 	}

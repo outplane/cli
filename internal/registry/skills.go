@@ -10,7 +10,7 @@ package registry
 // precisely so that it does not have to be.
 //
 // Nothing here touches Out Plane. It reads a public repository and writes files
-// in a home directory, so there is no credential and no team.
+// in a home directory, so there is no credential and no organization.
 
 func init() {
 	Register(
@@ -69,7 +69,7 @@ func skillsInstall() Command {
 		Idempotent:     true,
 		SupportsDryRun: true,
 
-		SuppressGlobals: []string{"team"},
+		SuppressGlobals: []string{"org"},
 
 		Flags: []Flag{
 			agentFlag(),
@@ -94,14 +94,14 @@ func skillsInstall() Command {
 				Risk:  RiskWrite,
 			},
 			{
-				Title: "install it into this repository, so the team shares it",
+				Title: "install it into this repository, so the organization shares it",
 				Argv:  []string{"outplane", "skills", "install", "--agent", "claude-code", "--project"},
 				Risk:  RiskWrite,
 			},
 		},
 
 		AutomationNotes: []string{
-			"Writes files on this machine and nothing on Out Plane. No credential is used and no team is involved.",
+			"Writes files on this machine and nothing on Out Plane. No credential is used and no organization is involved.",
 			"A tool is detected by its configuration directory, so a tool that has never been opened is not found. --agent installs into one by name regardless.",
 			"The install replaces the skill directory rather than merging into it, so a file removed upstream disappears here too.",
 			"The running coding tool does not reload a skill on its own. Tell the user to restart it.",
@@ -137,7 +137,7 @@ func skillsList() Command {
 		Session:      SessionAny,
 		Idempotent:   true,
 
-		SuppressGlobals: []string{"team"},
+		SuppressGlobals: []string{"org"},
 
 		Flags: []Flag{agentFlag(), projectFlag()},
 
@@ -196,7 +196,7 @@ func skillsUpdate() Command {
 		Idempotent:     true,
 		SupportsDryRun: true,
 
-		SuppressGlobals: []string{"team"},
+		SuppressGlobals: []string{"org"},
 
 		Flags: []Flag{agentFlag(), projectFlag()},
 
@@ -255,7 +255,7 @@ func skillsRemove() Command {
 		Idempotent:     true,
 		SupportsDryRun: true,
 
-		SuppressGlobals: []string{"team"},
+		SuppressGlobals: []string{"org"},
 
 		Flags: []Flag{agentFlag(), projectFlag()},
 

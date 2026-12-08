@@ -30,8 +30,7 @@ func rawAPI() Command {
 		Long: "Sends a request to the Out Plane API and prints what comes back.\n\n" +
 			"It exists so that a missing command is an inconvenience rather than a wall. " +
 			"Everything the ordinary commands provide still applies: the credential comes " +
-			"from the same place, the team header is sent, failures map to the same exit " +
-			"codes. What it cannot provide is judgement, because it has never seen the " +
+			"from the same place and failures map to the same exit codes. What it cannot provide is judgement, because it has never seen the " +
 			"endpoint being called.\n\n" +
 			"The path is the part after /api. A leading slash is optional and an /api " +
 			"prefix copied out of a browser is removed, so both forms work.\n\n" +
@@ -60,7 +59,7 @@ func rawAPI() Command {
 			},
 			{
 				Name:     "path",
-				Short:    "the part after /api, such as /App/GetAppsByTeamId",
+				Short:    "the part after /api, such as /App/GetAppsByOrganizationId",
 				Required: true,
 			},
 		},
@@ -107,8 +106,8 @@ func rawAPI() Command {
 		Examples: []Example{
 			{
 				Title:   "read an endpoint the CLI has no command for",
-				Command: "outplane api GET /App/GetAppsByTeamId",
-				Argv:    []string{"outplane", "api", "GET", "/App/GetAppsByTeamId"},
+				Command: "outplane api GET /App/GetAppsByOrganizationId",
+				Argv:    []string{"outplane", "api", "GET", "/App/GetAppsByOrganizationId"},
 				Risk:    RiskRead,
 			},
 			{
@@ -121,8 +120,8 @@ func rawAPI() Command {
 			},
 			{
 				Title:   "see the whole envelope rather than its data",
-				Command: "outplane api GET /App/GetAppsByTeamId --raw",
-				Argv:    []string{"outplane", "api", "GET", "/App/GetAppsByTeamId", "--raw"},
+				Command: "outplane api GET /App/GetAppsByOrganizationId --raw",
+				Argv:    []string{"outplane", "api", "GET", "/App/GetAppsByOrganizationId", "--raw"},
 				Risk:    RiskRead,
 				OutputSample: map[string]any{
 					"data":         []any{},

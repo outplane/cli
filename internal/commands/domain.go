@@ -22,7 +22,7 @@ func init() {
 	register("domain remove", domainRemove)
 }
 
-// domainList reports the team's routes.
+// domainList reports the organization's routes.
 func domainList(ctx context.Context, req Request) (output.Table, error) {
 	client, err := req.CLI.APIClient()
 	if err != nil {
@@ -147,7 +147,7 @@ func domainAdd(ctx context.Context, req Request) (output.Table, error) {
 		// which. What it cannot say is where to look, so that is added and the
 		// message is left alone.
 		if e := clierr.AsError(err); e != nil && e.Kind == clierr.KindUsage {
-			return output.Table{}, e.WithStep("see the team's domains", "outplane", "domain", "list")
+			return output.Table{}, e.WithStep("see the organization's domains", "outplane", "domain", "list")
 		}
 		return output.Table{}, err
 	}
@@ -384,7 +384,7 @@ func targetDomain(ctx context.Context, req Request, verb string) (core.Domain, e
 	if len(req.Args) == 0 || strings.TrimSpace(req.Args[0]) == "" {
 		return core.Domain{}, clierr.New(clierr.KindUsage, "no domain given").
 			WithCode("usage.missing_argument").
-			WithStep("see the team's domains", "outplane", "domain", "list").
+			WithStep("see the organization's domains", "outplane", "domain", "list").
 			WithStep(verb+" one", "outplane", "domain", verb, "app.example.com")
 	}
 
@@ -402,12 +402,12 @@ func targetDomain(ctx context.Context, req Request, verb string) (core.Domain, e
 	if errors.As(err, &notFound) {
 		e := clierr.New(clierr.KindNotFound, "%v", notFound).
 			WithCode("domain.not_found").
-			WithStep("see the team's domains", "outplane", "domain", "list")
+			WithStep("see the organization's domains", "outplane", "domain", "list")
 		if len(notFound.Available) > 0 {
-			e = e.WithHint("This team has: %s.", strings.Join(notFound.Available, ", ")).
+			e = e.WithHint("This organization has: %s.", strings.Join(notFound.Available, ", ")).
 				WithDetail("availableDomains", notFound.Available)
 		} else {
-			e = e.WithHint("This team has no custom domains yet.")
+			e = e.WithHint("This organization has no custom domains yet.")
 		}
 		return core.Domain{}, e
 	}

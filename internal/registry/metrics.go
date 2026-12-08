@@ -3,7 +3,7 @@ package registry
 // Resource usage.
 //
 // A third host after the API and the log gateway, reached the same way and
-// scoped to the team by the same header.
+// scoped to the organization by the same header.
 //
 // Facts that shape the command:
 //
@@ -25,7 +25,7 @@ func metrics() Command {
 		Short: "show what applications are using right now",
 		Long: "Reports current CPU, memory, network and disk use, and how close each " +
 			"application is to the limit its instance type allows.\n\n" +
-			"With no argument it covers every application in the team. Name one to see " +
+			"With no argument it covers every application in the organization. Name one to see " +
 			"only that.\n\n" +
 			"This is a snapshot, not a history. Rates are averaged over the last two " +
 			"minutes, which is what a rate is: there is no instantaneous figure to report, " +
@@ -37,14 +37,14 @@ func metrics() Command {
 		Idempotent:   true,
 
 		APICalls: []string{
-			"GET /api/App/GetAppsByTeamId",
+			"GET /api/App/GetAppsByOrganizationId",
 			"GET {metricsGateway}/api/v1/query",
 		},
 
 		Args: []Arg{
 			{
 				Name:     "app",
-				Short:    "application name or id. Omit for the whole team",
+				Short:    "application name or id. Omit for the whole organization",
 				Required: false,
 				Resolves: "app",
 			},
@@ -77,12 +77,11 @@ func metrics() Command {
 		},
 
 		ErrorCodes: []string{
-			"logs.no_team_slug",
 			"app.not_found",
 			"usage.empty_argument",
 			"metrics.bad_response",
 			"metrics.query_refused",
-			"context.no_team",
+			"auth.token_rejected",
 		},
 		ExitCodes: []int{0, 2, 3, 5, 8},
 

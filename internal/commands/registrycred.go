@@ -55,7 +55,7 @@ func registryList(ctx context.Context, req Request) (output.Table, error) {
 	}
 
 	if len(creds) == 0 {
-		table.Footer = "This team has none. An application pulling from a private registry needs one."
+		table.Footer = "This organization has none. An application pulling from a private registry needs one."
 	}
 	return table, nil
 }
@@ -147,7 +147,7 @@ func registryDelete(ctx context.Context, req Request) (output.Table, error) {
 	if len(req.Args) == 0 || strings.TrimSpace(req.Args[0]) == "" {
 		return output.Table{}, clierr.New(clierr.KindUsage, "no credential given").
 			WithCode("usage.missing_argument").
-			WithStep("see what this team has", "outplane", "registry", "list")
+			WithStep("see what this organization has", "outplane", "registry", "list")
 	}
 
 	client, err := req.CLI.APIClient()
@@ -218,7 +218,7 @@ func explainRegistryNotFound(err error) error {
 
 	e := clierr.New(clierr.KindNotFound, "%v", notFound).
 		WithCode("registry.not_found").
-		WithStep("see what this team has", "outplane", "registry", "list")
+		WithStep("see what this organization has", "outplane", "registry", "list")
 	if len(notFound.Available) > 0 {
 		return e.WithHint("It has: %s.", strings.Join(notFound.Available, ", ")).
 			WithDetail("availableCredentials", notFound.Available)

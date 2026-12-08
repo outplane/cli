@@ -48,9 +48,8 @@ type repoDTO struct {
 // page of anything. The CLI does not offer pagination it cannot honour, and
 // says so in the command's automation notes.
 //
-// This is the one call in the CLI that depends on the token knowing which user
-// created it. A token without that claim reaches the server as nobody and is
-// told it has no installations.
+// This is the one call in the CLI that depends on who created the token: the
+// installations are that person's, and nobody else's are listed.
 func ListRepos(ctx context.Context, c *api.Client) ([]Repo, error) {
 	var dtos []repoDTO
 	if err := c.Get(ctx, "/GitProvider/Github/Repositories", &dtos); err != nil {

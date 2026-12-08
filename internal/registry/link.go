@@ -2,7 +2,7 @@ package registry
 
 // Directory linking.
 //
-// A link is a small JSON file at .outplane/link.json saying which team, and
+// A link is a small JSON file at .outplane/link.json saying which organization, and
 // optionally which application, the directory it sits in belongs to. Commands
 // run inside that directory target it without anyone passing a flag.
 //
@@ -12,9 +12,9 @@ package registry
 //     a repository root covers every directory beneath it. That is the useful
 //     behaviour and also the surprising one, which is why both commands print
 //     the path they acted on rather than assuming it is nearby.
-//   - The file holds no credential. It names a team and an app, both of which
+//   - The file holds no credential. It names an organization and an app, both of which
 //     appear in ordinary URLs, so committing it to a repository is safe and is
-//     usually what a team wants: a colleague who clones the project inherits
+//     usually what an organization wants: a colleague who clones the project inherits
 //     the right target.
 
 func init() {
@@ -27,9 +27,9 @@ func init() {
 func link() Command {
 	return Command{
 		Path:  []string{"link"},
-		Short: "point this directory at a team, and optionally an application",
-		Long: "Writes .outplane/link.json so commands run here need no --team.\n\n" +
-			"With no argument it links the team alone, which suits a repository " +
+		Short: "point this directory at an organization, and optionally an application",
+		Long: "Writes .outplane/link.json so commands run here need no --org.\n\n" +
+			"With no argument it links the organization alone, which suits a repository " +
 			"holding several applications. Name an application and commands that " +
 			"take one will default to it.\n\n" +
 			"The file contains no credential. It is safe to commit, and a colleague " +
@@ -37,18 +37,18 @@ func link() Command {
 
 		Risk: RiskWrite,
 		// Resolving an application name needs a credential, and so does knowing
-		// which team to record.
+		// which organization to record.
 		RequiresAuth: true,
 		Session:      SessionAny,
 		// Linking to the same target twice leaves the same file.
 		Idempotent: true,
 
-		APICalls: []string{"GET /api/App/GetAppsByTeamId"},
+		APICalls: []string{"GET /api/App/GetAppsByOrganizationId"},
 
 		Args: []Arg{
 			{
 				Name:     "app",
-				Short:    "application name or id. Omit to link the team only",
+				Short:    "application name or id. Omit to link the organization only",
 				Required: false,
 				Resolves: "app",
 			},
@@ -56,9 +56,9 @@ func link() Command {
 
 		OutputFields: []Field{
 			{Name: "path", Type: "string", Description: "the file that was written"},
-			{Name: "teamSlug", Type: "string"},
-			{Name: "teamId", Type: "string"},
-			{Name: "appName", Type: "string | null", Description: "null when only the team was linked"},
+			{Name: "orgSlug", Type: "string"},
+			{Name: "orgId", Type: "string"},
+			{Name: "appName", Type: "string | null", Description: "null when only the organization was linked"},
 			{Name: "appId", Type: "string | null"},
 			{Name: "changed", Type: "bool", Description: "false when the file already said this"},
 		},
@@ -68,7 +68,7 @@ func link() Command {
 
 		Examples: []Example{
 			{
-				Title:   "link this directory to the active team",
+				Title:   "link this directory to the active organization",
 				Command: "outplane link",
 				Argv:    []string{"outplane", "link"},
 				Risk:    RiskWrite,
@@ -81,32 +81,32 @@ func link() Command {
 				Risk:         RiskWrite,
 			},
 			{
-				Title:        "link to an application in another team",
-				Command:      "outplane link checkout --team acme",
-				Argv:         []string{"outplane", "link", "checkout", "--team", "acme"},
-				Placeholders: map[string]string{"checkout": "<APP_NAME>", "acme": "<TEAM_SLUG>"},
+				Title:        "link to an application in another organization",
+				Command:      "outplane link checkout --org acme",
+				Argv:         []string{"outplane", "link", "checkout", "--org", "acme"},
+				Placeholders: map[string]string{"checkout": "<APP_NAME>", "acme": "<ORG_SLUG>"},
 				Risk:         RiskWrite,
 			},
 			{
 				Title:   "link and read what was written",
-				Command: "outplane link --json --fields app,team,path",
-				Argv:    []string{"outplane", "link", "--json", "--fields", "app,team,path"},
+				Command: "outplane link --json --fields app,organization,path",
+				Argv:    []string{"outplane", "link", "--json", "--fields", "app,organization,path"},
 				Risk:    RiskWrite,
 			}},
 
 		AutomationNotes: []string{
 			"The link is written in the current directory. A link already present in a " +
 				"parent directory is not edited; the new one shadows it for this subtree.",
-			"A link outranks `outplane team use` but loses to --team and to OUTPLANE_TOKEN. " +
+			"A link outranks `outplane org use` but loses to --org and to OUTPLANE_TOKEN. " +
 				"Run `outplane status` to see which one is winning.",
-			"In CI, do not link. Set OUTPLANE_TOKEN, which names its own team and outranks " +
-				"any link a checkout happens to contain.",
+			"In CI, do not link. Set OUTPLANE_TOKEN, which acts for its own organization and " +
+				"outranks any link a checkout happens to contain.",
 			"An application reference is matched exactly against id, then name, then display " +
 				"name. There is no fuzzy matching, and a display name shared by two " +
 				"applications is an error rather than a guess.",
 		},
 
-		Related: []string{"unlink", "status", "team use", "app list"},
+		Related: []string{"unlink", "status", "org use", "app list"},
 		DocsURL: "https://docs.outplane.com/cli/link",
 	}
 }
@@ -161,7 +161,7 @@ func unlink() Command {
 				"unconditionally. changed says whether a file was actually deleted.",
 			"A link file that cannot be parsed is removed rather than refused. Repairing that " +
 				"is what this command is for, and while it exists every command needing a " +
-				"team fails with link.unreadable.",
+				"organization fails with link.unreadable.",
 			"The file removed is the one in effect, which may sit in a parent directory. " +
 				"Read path in the result to see what was actually deleted.",
 			"The empty .outplane directory is removed too, so nothing is left behind for " +

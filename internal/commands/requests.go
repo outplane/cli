@@ -26,7 +26,7 @@ func init() {
 // wants them lined up. A follow is a stream of lines, because there is no last
 // row to align against and a table redrawn every two seconds is unreadable.
 func requests(ctx context.Context, req Request) (output.Table, error) {
-	gw, err := openGateway(req)
+	gw, err := openGateway(ctx, req)
 	if err != nil {
 		return output.Table{}, err
 	}
@@ -42,7 +42,7 @@ func requests(ctx context.Context, req Request) (output.Table, error) {
 
 	query := core.BuildRequestQuery(filter)
 	fetch := func(ctx context.Context, w core.LogWindow) ([]core.HTTPRequest, error) {
-		return core.QueryRequests(ctx, gw.client, gw.base, gw.teamSlug, query, w)
+		return core.QueryRequests(ctx, gw.client, gw.base, gw.orgSlug, query, w)
 	}
 
 	found, err := fetch(ctx, window)
@@ -50,8 +50,9 @@ func requests(ctx context.Context, req Request) (output.Table, error) {
 		return output.Table{}, err
 	}
 
-	// The application is named on every row only when the query spans the team.
-	// For one application it would repeat the name the reader just typed.
+	// The application is named on every row only when the query spans the
+	// organization. For one application it would repeat the name the reader
+	// just typed.
 	showApp := filter.App == ""
 
 	if !req.Flags.Bool("follow") {

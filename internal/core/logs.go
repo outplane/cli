@@ -25,7 +25,7 @@ type LogLine struct {
 	Text string
 
 	// App is which application produced it, which matters when the query
-	// covers a whole team.
+	// covers a whole organization.
 	App string
 
 	// atNs is the raw nanosecond timestamp. Kept as the string the gateway
@@ -74,7 +74,7 @@ type entry struct {
 // Entries come back newest-first and are returned oldest-first, because that is
 // the order a log is read in. Sorting here rather than in the callers keeps the
 // follow loop's cursor arithmetic on the same data it prints.
-func queryRange(ctx context.Context, c *api.Client, base, teamSlug, query string, w LogWindow) ([]entry, error) {
+func queryRange(ctx context.Context, c *api.Client, base, orgSlug, query string, w LogWindow) ([]entry, error) {
 	start, end := w.bounds(time.Now())
 
 	params := url.Values{}
@@ -87,7 +87,7 @@ func queryRange(ctx context.Context, c *api.Client, base, teamSlug, query string
 	params.Set("direction", "backward")
 
 	path := fmt.Sprintf("%s/%s/loki/api/v1/query_range?%s",
-		strings.TrimRight(base, "/"), url.PathEscape(teamSlug), params.Encode())
+		strings.TrimRight(base, "/"), url.PathEscape(orgSlug), params.Encode())
 
 	raw, err := c.GetAbsolute(ctx, path)
 	if err != nil {
@@ -116,8 +116,8 @@ func queryRange(ctx context.Context, c *api.Client, base, teamSlug, query string
 }
 
 // QueryLogs fetches an application's output.
-func QueryLogs(ctx context.Context, c *api.Client, base, teamSlug, query string, w LogWindow) ([]LogLine, error) {
-	entries, err := queryRange(ctx, c, base, teamSlug, query, w)
+func QueryLogs(ctx context.Context, c *api.Client, base, orgSlug, query string, w LogWindow) ([]LogLine, error) {
+	entries, err := queryRange(ctx, c, base, orgSlug, query, w)
 	if err != nil {
 		return nil, err
 	}

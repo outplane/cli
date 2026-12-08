@@ -97,10 +97,10 @@ type assignmentDTO struct {
 	VariableCount        int    `json:"variableCount"`
 }
 
-// ListEnvGroups returns the team's groups, sorted by name.
+// ListEnvGroups returns the organization's groups, sorted by name.
 func ListEnvGroups(ctx context.Context, c *api.Client) ([]EnvGroup, error) {
 	var dtos []envGroupDTO
-	if err := c.Get(ctx, "/EnvVariableGroup/GetByTeamId", &dtos); err != nil {
+	if err := c.Get(ctx, "/EnvVariableGroup/GetByOrganizationId", &dtos); err != nil {
 		return nil, err
 	}
 
@@ -270,7 +270,7 @@ type EnvGroupNotFoundError struct {
 }
 
 func (e *EnvGroupNotFoundError) Error() string {
-	return fmt.Sprintf("no variable group called %q in this team", e.Ref)
+	return fmt.Sprintf("no variable group called %q in this organization", e.Ref)
 }
 
 // AmbiguousEnvGroupError means two groups share a name.

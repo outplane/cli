@@ -7,7 +7,6 @@ import (
 	"net/url"
 	"os"
 	"strings"
-	"time"
 
 	"github.com/outplane/cli/internal/clierr"
 	"github.com/outplane/cli/internal/config"
@@ -29,18 +28,15 @@ func init() {
 // own console rather than to production.
 const consoleTokensPath = "/settings/api-tokens"
 
-// login stores a token against the team it belongs to.
+// login stores a token against the organization it belongs to.
 //
-// Entirely local. The token carries everything needed to file it: its team id,
-// its team's slug and its expiry are all claims, so signing in works on an
-// aeroplane and a first run needs nothing but a paste.
-//
-// There used to be a verification request here, which existed to learn the slug
-// rather than to verify: the slug was not a claim, and without it `--team acme`
-// would have had to be `--team 3f2a9c14-...`. Once the slug moved into the
-// token the request had no job left. It did catch a revoked token a few seconds
-// earlier than the first real command would, which is not worth a network
-// dependency on the one command a new user runs first.
+// One request. A token is opaque, so nothing in it says which organization it
+// acts for; the API does, and the answer is stored beside the token so that no
+// later command has to ask before it knows which credential to use. The same
+// request is also the check that the token works at all, which is worth having
+// on the command a new user runs first: a token pasted with a character missing
+// fails here, with a message about signing in, rather than on their first
+// deploy.
 func login(ctx context.Context, req Request) (output.Table, error) {
 	cli := req.CLI
 
@@ -49,57 +45,40 @@ func login(ctx context.Context, req Request) (output.Table, error) {
 		return output.Table{}, err
 	}
 
-	info, err := config.InspectToken(token)
+	org, err := core.CurrentOrganization(ctx, cli.ClientWithToken(token))
 	if err != nil {
-		return output.Table{}, clierr.New(clierr.KindUsage, "%v", err).
-			WithCode("auth.token_malformed").
-			WithHint("An Out Plane token is a long string beginning with \"ey\". "+
-				"Copy the whole value, including any trailing characters.").
-			WithStep("create a token in the console", "outplane", "login", "--no-browser")
+		return output.Table{}, err
+	}
+	if org.Slug == "" {
+		// Every organization has a slug, and the credential store is keyed by
+		// it. An answer without one is not something this CLI can file.
+		return output.Table{}, clierr.New(clierr.KindInternal,
+			"the API did not report this token's organization")
 	}
 
-	// A token minted before the slug became a claim. Rather than fall back to a
-	// network lookup, which would keep the dependency alive forever for a case
-	// that empties itself within one token lifetime, say what to do.
-	if info.TeamSlug == "" {
-		return output.Table{}, clierr.New(clierr.KindUsage, "this token does not name its team").
-			WithCode("auth.token_pre_slug").
-			WithHint("It was issued before tokens carried a team name. Create a new one; "+
-				"the old token keeps working for anything already using it.").
-			WithStep("create a replacement", "outplane", "login")
-	}
-	slug := info.TeamSlug
-
-	existing, alreadyStored := config.FindCredential(slug)
+	existing, alreadyStored := config.FindCredential(org.Slug)
 	changed := !alreadyStored || existing.Token != token
 
-	expiresAt := ""
-	if !info.ExpiresAt.IsZero() {
-		expiresAt = info.ExpiresAt.UTC().Format(time.RFC3339)
-	}
-
 	if err := config.StoreCredential(config.Credential{
-		Token:     token,
-		TeamID:    info.TeamID,
-		TeamSlug:  slug,
-		Name:      defaultTokenName(),
-		ExpiresAt: expiresAt,
+		Token:   token,
+		OrgID:   org.ID,
+		OrgSlug: org.Slug,
+		Name:    defaultTokenName(),
 	}); err != nil {
 		return output.Table{}, clierr.New(clierr.KindInternal, "could not store the token: %v", err)
 	}
 
-	cli.Out.Note("Signed in to %s.", slug)
+	cli.Out.Note("Signed in to %s.", org.Slug)
 	suggestSkill(req)
 
 	return output.Table{
 		Single:  true,
-		Columns: []string{"teamSlug", "teamId", "expiresAt", "changed"},
+		Columns: []string{"orgSlug", "orgId", "changed"},
 		Total:   1,
 		Rows: []map[string]any{{
-			"teamSlug":  slug,
-			"teamId":    info.TeamID,
-			"expiresAt": nilIfEmpty(expiresAt),
-			"changed":   changed,
+			"orgSlug": org.Slug,
+			"orgId":   org.ID,
+			"changed": changed,
 		}},
 	}, nil
 }
@@ -314,16 +293,16 @@ func logout(_ context.Context, req Request) (output.Table, error) {
 
 	var removed []string
 	if all {
-		for _, c := range config.SignedInTeams() {
-			removed = append(removed, c.TeamSlug)
+		for _, c := range config.SignedInOrgs() {
+			removed = append(removed, c.OrgSlug)
 		}
 		if err := config.ForgetCredential(""); err != nil {
 			return output.Table{}, clierr.New(clierr.KindInternal, "could not remove the credentials: %v", err)
 		}
 	} else {
-		slug := req.CLI.Config.TeamSlug.Value
+		slug := req.CLI.Config.OrgSlug.Value
 		if slug == "" {
-			slug = config.ActiveTeamSlug()
+			slug = config.ActiveOrgSlug()
 		}
 		if slug == "" {
 			// Nothing to do is not a failure. Logging out twice should be
@@ -359,69 +338,44 @@ func logoutResult(removed []string) output.Table {
 	}
 }
 
-// whoami reports the active credential without touching the network.
+// whoami reports the active credential.
 //
-// Answering offline is the point: "which team am I about to act as" is exactly
-// the question worth asking when something is already going wrong, including
-// when the API is unreachable.
-func whoami(_ context.Context, req Request) (output.Table, error) {
-	if req.CLI.Config.TeamError != nil {
+// A stored credential answers without touching the network: "which organization
+// am I about to act as" is exactly the question worth asking when something is
+// already going wrong, including when the API is unreachable. A token supplied
+// through the environment was never stored, so its organization is asked of the
+// API, which also tells a pipeline whether its token still works.
+func whoami(ctx context.Context, req Request) (output.Table, error) {
+	if req.CLI.Config.OrgError != nil {
 		return output.Table{}, req.CLI.SignInError()
 	}
 
-	slug := req.CLI.Config.TeamSlug.Value
+	orgID, slug, err := req.CLI.Organization(ctx)
+	if err != nil {
+		return output.Table{}, err
+	}
 	cred, _ := config.FindCredential(slug)
-
-	// Expiry is read from the token in use rather than from the credential
-	// stored beside it. A token supplied through the environment has no stored
-	// credential, so trusting that copy would report "never expires" for a
-	// token that expires next week. See config.ExpiryOf.
-	expiresAt, daysLeft := config.ExpiryOf(req.CLI.Config.Token.Value)
 
 	return output.Table{
 		Single:  true,
-		Columns: []string{"teamSlug", "teamId", "tokenName", "expiresAt", "daysLeft", "source"},
+		Columns: []string{"orgSlug", "orgId", "tokenName", "source"},
 		Total:   1,
 		Rows: []map[string]any{{
-			// Null, not the team id, when no slug is known. A slug is only
-			// learned by signing in, and an environment token never does. The
-			// id is right there in the next field; putting it here too would
-			// hand a caller a GUID that looks like a slug and does not work as
-			// one wherever slugs are accepted.
-			"teamSlug":  nilIfEmpty(slug),
-			"teamId":    req.CLI.Config.TeamID.Value,
+			"orgSlug":   slug,
+			"orgId":     orgID,
 			"tokenName": nilIfEmpty(cred.Name),
-			"expiresAt": nilIfEmpty(expiresAt),
-			"daysLeft":  daysLeftValue(expiresAt, daysLeft),
 			"source":    string(req.CLI.Config.Token.Source),
 		}},
 	}, nil
 }
 
 // nilIfEmpty renders an absent value as JSON null rather than an empty string,
-// so that a consumer can tell "no expiry" from "expiry unknown".
+// so that a consumer can tell "absent" from "empty".
 func nilIfEmpty(s string) any {
 	if s == "" {
 		return nil
 	}
 	return s
-}
-
-// daysLeftValue renders days remaining, or null when the token has no expiry.
-//
-// Null rather than -1, which is what this used to return for "never expires". A
-// token that expired thirty hours ago also produces -1, because the division
-// truncates toward zero, so the same value meant both "this never expires" and
-// "this expired yesterday". Those are opposite facts and a caller deciding
-// whether to rotate would act on either.
-//
-// Null now means there is no expiry at all; a negative number means the expiry
-// has passed and by how much.
-func daysLeftValue(expiresAt string, days int) any {
-	if expiresAt == "" {
-		return nil
-	}
-	return days
 }
 
 // suggestSkill mentions the agent skill once, to somebody who just signed in.

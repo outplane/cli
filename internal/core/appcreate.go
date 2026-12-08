@@ -95,10 +95,11 @@ var reservedNames = []string{
 	"test", "web",
 }
 
-// CreateApp creates an application and starts its first deployment.
-func CreateApp(ctx context.Context, c *api.Client, teamID string, app NewApp) (CreatedApp, error) {
+// CreateApp creates an application in the token's organization and starts its
+// first deployment.
+func CreateApp(ctx context.Context, c *api.Client, app NewApp) (CreatedApp, error) {
 	var out CreatedApp
-	if err := c.Post(ctx, "/App/CreateApp", app.body(teamID), &out); err != nil {
+	if err := c.Post(ctx, "/App/CreateApp", app.body(), &out); err != nil {
 		return CreatedApp{}, err
 	}
 	return out, nil
@@ -107,10 +108,9 @@ func CreateApp(ctx context.Context, c *api.Client, teamID string, app NewApp) (C
 // body builds the request, whose field names are the server's own mixture of
 // cases. They are copied exactly; the API does not accept either convention
 // consistently, and this is not the place to find out which.
-func (a NewApp) body(teamID string) map[string]any {
+func (a NewApp) body() map[string]any {
 	body := map[string]any{
 		"Name":                a.Name,
-		"TeamId":              teamID,
 		"MinScale":            a.Instances,
 		"InstanceType":        a.InstanceType,
 		"Directory":           a.Directory,

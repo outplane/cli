@@ -20,7 +20,7 @@ func init() {
 	register("volume delete", volumeDelete)
 }
 
-// volumeList reports the team's disks, or one application's.
+// volumeList reports the organization's disks, or one application's.
 func volumeList(ctx context.Context, req Request) (output.Table, error) {
 	client, err := req.CLI.APIClient()
 	if err != nil {
@@ -291,7 +291,7 @@ func targetVolume(ctx context.Context, req Request, verb string) (core.Volume, e
 	if len(req.Args) == 0 {
 		return core.Volume{}, clierr.New(clierr.KindUsage, "no volume given").
 			WithCode("usage.missing_argument").
-			WithStep("see the team's disks", "outplane", "volume", "list").
+			WithStep("see the organization's disks", "outplane", "volume", "list").
 			WithStep(verb+" one", "outplane", "volume", verb, "<VOLUME_NAME>")
 	}
 	if strings.TrimSpace(req.Args[0]) == "" {
@@ -314,12 +314,12 @@ func targetVolume(ctx context.Context, req Request, verb string) (core.Volume, e
 	if errors.As(err, &notFound) {
 		e := clierr.New(clierr.KindNotFound, "%v", notFound).
 			WithCode("volume.not_found").
-			WithStep("see the team's disks", "outplane", "volume", "list")
+			WithStep("see the organization's disks", "outplane", "volume", "list")
 		if len(notFound.Available) > 0 {
-			e = e.WithHint("This team has: %s.", strings.Join(notFound.Available, ", ")).
+			e = e.WithHint("This organization has: %s.", strings.Join(notFound.Available, ", ")).
 				WithDetail("availableVolumes", notFound.Available)
 		} else {
-			e = e.WithHint("This team has no volumes yet.")
+			e = e.WithHint("This organization has no volumes yet.")
 		}
 		return core.Volume{}, e
 	}

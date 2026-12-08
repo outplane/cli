@@ -128,7 +128,7 @@ func (f *fakeCreateAPI) request(t *testing.T, flags Flags) (Request, *bytes.Buff
 			Config: config.Resolved{
 				APIURL: config.Value{Value: server.URL + "/api"},
 				Token:  config.Value{Value: "test-token"},
-				TeamID: config.Value{Value: "00000000-0000-4000-8000-0000000000c1"},
+				OrgID:  config.Value{Value: "00000000-0000-4000-8000-0000000000c1"},
 			},
 			Out: output.New(&stdout, &stderr, exec),
 		},

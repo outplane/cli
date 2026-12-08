@@ -36,7 +36,7 @@ func appCreate(ctx context.Context, req Request) (output.Table, error) {
 	}
 
 	cli := req.CLI
-	if cli.Config.TeamError != nil {
+	if cli.Config.OrgError != nil {
 		return output.Table{}, cli.SignInError()
 	}
 
@@ -50,7 +50,7 @@ func appCreate(ctx context.Context, req Request) (output.Table, error) {
 		return output.Table{}, err
 	}
 
-	created, err := core.CreateApp(ctx, client, cli.Config.TeamID.Value, spec)
+	created, err := core.CreateApp(ctx, client, spec)
 	if err != nil {
 		return output.Table{}, explainRepositoryAccess(err, "app", spec.Repository)
 	}

@@ -31,7 +31,7 @@ func GlobalFlags() []Flag {
 			Description: "limit structured output to these fields, comma separated. " +
 				"An unknown name is an error, not an omission",
 		},
-		{Name: "team", Type: "string", Description: "team slug or id, overriding the linked team"},
+		{Name: "org", Type: "string", Description: "organization slug or id, overriding the linked organization"},
 		{
 			Name: "token", Type: "string",
 			Description: "API token",

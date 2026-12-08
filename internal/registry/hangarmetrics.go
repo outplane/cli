@@ -25,7 +25,7 @@ func hangarMetrics() Command {
 		Short: "show what Hangars are using right now",
 		Long: "Reports current CPU and memory use, and how full the home disk is, against what " +
 			"each Hangar's size allows.\n\n" +
-			"With no argument it covers every Hangar in the team. Name one to see only that.\n\n" +
+			"With no argument it covers every Hangar in the organization. Name one to see only that.\n\n" +
 			"A Hangar that reaches its memory limit freezes rather than restarting, so use at " +
 			"90% or more is called out under the table.\n\n" +
 			"This is a snapshot, not a history. CPU is averaged over the last two minutes, and " +
@@ -37,14 +37,14 @@ func hangarMetrics() Command {
 		Idempotent:   true,
 
 		APICalls: []string{
-			"GET /api/Hangar/GetHangarsByTeamId",
+			"GET /api/Hangar/GetHangarsByOrganizationId",
 			"GET {metricsGateway}/api/v1/query",
 		},
 
 		Args: []Arg{
 			{
 				Name:     "hangar",
-				Short:    "Hangar name or id. Omit for every Hangar in the team",
+				Short:    "Hangar name or id. Omit for every Hangar in the organization",
 				Required: false,
 				Resolves: "hangar",
 			},
@@ -96,13 +96,12 @@ func hangarMetrics() Command {
 		},
 
 		ErrorCodes: []string{
-			"logs.no_team_slug",
 			"hangar.not_found",
 			"hangar.ambiguous",
 			"usage.empty_argument",
 			"metrics.bad_response",
 			"metrics.query_refused",
-			"context.no_team",
+			"auth.token_rejected",
 		},
 		ExitCodes: []int{0, 2, 3, 5, 8},
 
@@ -138,7 +137,7 @@ func hangarMetrics() Command {
 
 		AutomationNotes: []string{
 			"Cost is fixed: one API call for the Hangars, then nine instant queries on the metrics " +
-				"gateway for the whole team, the seven `metrics` runs and two for the disks. Naming " +
+				"gateway for the whole organization, the seven `metrics` runs and two for the disks. Naming " +
 				"one Hangar filters the rows, not the queries, so ask once rather than in a loop.",
 			"A paused or starting Hangar has no samples. cpuMillicores, cpuPercent, memoryBytes " +
 				"and memoryPercent are null for it, not 0, and status says why.",

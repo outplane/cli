@@ -25,7 +25,7 @@ func init() {
 // on stderr, and the command's automation notes say it again for whoever ran
 // with --quiet.
 
-// bucketList reports the team's buckets.
+// bucketList reports the organization's buckets.
 func bucketList(ctx context.Context, req Request) (output.Table, error) {
 	client, err := req.CLI.APIClient()
 	if err != nil {
@@ -69,7 +69,7 @@ func bucketCreate(ctx context.Context, req Request) (output.Table, error) {
 	if len(req.Args) == 0 {
 		return output.Table{}, clierr.New(clierr.KindUsage, "no name given").
 			WithCode("usage.missing_argument").
-			WithStep("create a bucket", withTeam(req, "outplane", "bucket", "create", "<NAME>")...)
+			WithStep("create a bucket", withOrg(req, "outplane", "bucket", "create", "<NAME>")...)
 	}
 
 	name := req.Args[0]
@@ -97,7 +97,7 @@ func bucketCreate(ctx context.Context, req Request) (output.Table, error) {
 	req.CLI.Out.Note("A new bucket's address can take a few minutes to start working, for S3 clients " +
 		"as well as public links.")
 	req.CLI.Out.Note("Clients need a key. Its secret prints on stdout, so with an agent driving, this is a "+
-		"command for a person at their own terminal: %s", strings.Join(withTeam(req, "outplane", "bucket", "key",
+		"command for a person at their own terminal: %s", strings.Join(withOrg(req, "outplane", "bucket", "key",
 		"create", bucket.Name, "<KEY_NAME>", "--permission", "read-write"), " "))
 	return bucketSingle(bucket, true, "name", "bucketName", "public", "url", "changed"), nil
 }
@@ -106,8 +106,9 @@ func bucketCreate(ctx context.Context, req Request) (output.Table, error) {
 // can make, keeping its message.
 //
 // The limit arrives as a plan limit and an inactive subscription as a Hobby
-// team over its limit, and the generic advice for both is wrong here: the number
-// of buckets is the same on every plan, and a subscription is not a plan limit.
+// organization over its limit, and the generic advice for both is wrong here:
+// the number of buckets is the same on every plan, and a subscription is not a
+// plan limit.
 func explainBucketCreateRefusal(req Request, err error, name string) error {
 	e := clierr.AsError(err)
 	if e == nil {
@@ -117,14 +118,14 @@ func explainBucketCreateRefusal(req Request, err error, name string) error {
 	switch {
 	case e.Kind == clierr.KindConflict:
 		return e.WithCode("bucket.name_taken").
-			WithHint("Names are unique in a team. A create that timed out may have finished.").
-			WithStep("see the bucket with that name", withTeam(req, "outplane", "bucket", "get", name)...)
+			WithHint("Names are unique in an organization. A create that timed out may have finished.").
+			WithStep("see the bucket with that name", withOrg(req, "outplane", "bucket", "get", name)...)
 	case e.Code == "quota.limit_reached":
 		e.NextSteps = nil
 		return e.WithCode("bucket.limit_reached").
-			WithHint("A team can have a fixed number of buckets, the same on every plan, and this one "+
+			WithHint("An organization can have a fixed number of buckets, the same on every plan, and this one "+
 				"has reached it. Retrying will not help; deleting one makes room.").
-			WithStep("see the team's buckets", withTeam(req, "outplane", "bucket", "list")...)
+			WithStep("see the organization's buckets", withOrg(req, "outplane", "bucket", "list")...)
 	case e.Code == "quota.upgrade_required":
 		return bucketSubscriptionInactive(e)
 	}
@@ -152,7 +153,7 @@ func bucketUpdate(ctx context.Context, req Request) (output.Table, error) {
 		return output.Table{}, clierr.New(clierr.KindUsage, "nothing to change").
 			WithCode("usage.no_change").
 			WithHint("Name what it should be: --public or --private.").
-			WithStep("see the current setting", withTeam(req, "outplane", "bucket", "get", name, "--fields", "public")...)
+			WithStep("see the current setting", withOrg(req, "outplane", "bucket", "get", name, "--fields", "public")...)
 	}
 
 	bucket, err := targetBucket(ctx, req, "update")
@@ -274,7 +275,7 @@ func bucketConfirmation(req Request, bucket core.Bucket, hint string, args ...an
 	return clierr.New(clierr.KindConfirmation, "deleting %s needs confirmation", bucket.Name).
 		WithCode("confirmation.required").
 		WithHint(hint, args...).
-		WithConfirmCommand(withTeam(req, "outplane", "bucket", "delete", bucket.Name,
+		WithConfirmCommand(withOrg(req, "outplane", "bucket", "delete", bucket.Name,
 			"--yes", "--confirm-name", bucket.Name)...)
 }
 
@@ -285,8 +286,8 @@ func targetBucket(ctx context.Context, req Request, verb ...string) (core.Bucket
 		usageLine := append(append([]string{"outplane", "bucket"}, verb...), "<BUCKET_NAME>")
 		return core.Bucket{}, clierr.New(clierr.KindUsage, "no bucket given").
 			WithCode("usage.missing_argument").
-			WithStep("see the team's buckets", withTeam(req, "outplane", "bucket", "list")...).
-			WithStep(strings.Join(verb, " ")+" one", withTeam(req, usageLine...)...)
+			WithStep("see the organization's buckets", withOrg(req, "outplane", "bucket", "list")...).
+			WithStep(strings.Join(verb, " ")+" one", withOrg(req, usageLine...)...)
 	}
 	if strings.TrimSpace(req.Args[0]) == "" {
 		return core.Bucket{}, clierr.New(clierr.KindUsage, "the bucket argument is empty").
@@ -308,12 +309,12 @@ func targetBucket(ctx context.Context, req Request, verb ...string) (core.Bucket
 	if errors.As(err, &notFound) {
 		e := clierr.New(clierr.KindNotFound, "%v", notFound).
 			WithCode("bucket.not_found").
-			WithStep("see the team's buckets", withTeam(req, "outplane", "bucket", "list")...)
+			WithStep("see the organization's buckets", withOrg(req, "outplane", "bucket", "list")...)
 		if len(notFound.Available) > 0 {
-			return core.Bucket{}, e.WithHint("This team has: %s.", strings.Join(notFound.Available, ", ")).
+			return core.Bucket{}, e.WithHint("This organization has: %s.", strings.Join(notFound.Available, ", ")).
 				WithDetail("availableBuckets", notFound.Available)
 		}
-		return core.Bucket{}, e.WithHint("This team has no buckets yet.")
+		return core.Bucket{}, e.WithHint("This organization has no buckets yet.")
 	}
 	return core.Bucket{}, err
 }
@@ -324,12 +325,12 @@ func bucketGone(req Request, e *clierr.Error) error {
 	e.Message = "the bucket no longer exists"
 	return e.WithCode("bucket.not_found").
 		WithHint("The bucket was found a moment ago and is gone now.").
-		WithStep("see the team's buckets", withTeam(req, "outplane", "bucket", "list")...)
+		WithStep("see the organization's buckets", withOrg(req, "outplane", "bucket", "list")...)
 }
 
 // bucketSubscriptionInactive replaces the generic advice for a 402, which is
-// written for a Hobby team over a plan limit and points at the wrong command.
-// The server's message is kept.
+// written for a Hobby organization over a plan limit and points at the wrong
+// command. The server's message is kept.
 func bucketSubscriptionInactive(e *clierr.Error) error {
 	e.NextSteps = nil
 	return e.WithCode("bucket.subscription_inactive").

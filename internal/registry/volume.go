@@ -62,8 +62,8 @@ func volumeFields() []Field {
 func volumeList() Command {
 	return Command{
 		Path:  []string{"volume", "list"},
-		Short: "list the team's disks",
-		Long: "Lists every persistent disk in the team, attached or not.\n\n" +
+		Short: "list the organization's disks",
+		Long: "Lists every persistent disk in the organization, attached or not.\n\n" +
 			"Use --app to see only what one application has mounted.",
 
 		Risk:         RiskRead,
@@ -72,7 +72,7 @@ func volumeList() Command {
 		Idempotent:   true,
 
 		APICalls: []string{
-			"GET /api/Volume/GetVolumesByTeamId",
+			"GET /api/Volume/GetVolumesByOrganizationId",
 			"GET /api/Volume/GetVolumesByAppId/{appId}",
 		},
 
@@ -86,12 +86,12 @@ func volumeList() Command {
 
 		OutputFields: volumeFields(),
 
-		ErrorCodes: []string{"app.not_found", "context.no_team"},
+		ErrorCodes: []string{"app.not_found", "auth.token_rejected"},
 		ExitCodes:  []int{0, 2, 3, 5, 8},
 
 		Examples: []Example{
 			{
-				Title:   "every disk in the team",
+				Title:   "every disk in the organization",
 				Command: "outplane volume list",
 				Argv:    []string{"outplane", "volume", "list"},
 				Risk:    RiskRead,
@@ -140,7 +140,7 @@ func volumeGet() Command {
 		Session:      SessionAny,
 		Idempotent:   true,
 
-		APICalls: []string{"GET /api/Volume/GetVolumesByTeamId"},
+		APICalls: []string{"GET /api/Volume/GetVolumesByOrganizationId"},
 
 		Args:         []Arg{volumeArg()},
 		OutputFields: volumeFields(),
@@ -173,7 +173,7 @@ func volumeGet() Command {
 			}},
 
 		AutomationNotes: []string{
-			"There is no per-volume endpoint that takes a name, so this lists the team's " +
+			"There is no per-volume endpoint that takes a name, so this lists the organization's " +
 				"disks and matches. The cost is the same as `volume list`.",
 			"Matching is exact, on the id first and then the name. Two disks with the same " +
 				"name are reported as ambiguous rather than resolved to one of them.",
@@ -266,7 +266,7 @@ func volumeCreate() Command {
 				"half-applied.",
 			"The size cannot be changed afterwards. There is no resize.",
 			"A mount reaches the running application at its next deployment.",
-			"Team storage is a plan limit, so a large enough disk is exit 7 rather than a " +
+			"Organization storage is a plan limit, so a large enough disk is exit 7 rather than a " +
 				"validation error.",
 		},
 
@@ -345,7 +345,7 @@ func volumeAttach() Command {
 			"Moving a disk to a different path on the same application is refused. Detach and " +
 				"attach again, which is the platform making the data's owner say so twice.",
 			"A path already used by another disk on the same application is refused.",
-			"The disk and the application have to be in the same team.",
+			"The disk and the application have to be in the same organization.",
 		},
 
 		Related: []string{"volume detach", "volume create", "volume list"},

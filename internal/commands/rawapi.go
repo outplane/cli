@@ -153,7 +153,7 @@ func missingCall(req Request) error {
 	e := clierr.New(clierr.KindUsage, "no method and path given").
 		WithCode("usage.missing_argument").
 		WithHint("Give an HTTP method and a path, which is the part after /api.").
-		WithStep("read something", "outplane", "api", "GET", "/App/GetAppsByTeamId").
+		WithStep("read something", "outplane", "api", "GET", "/App/GetAppsByOrganizationId").
 		WithStep("see the endpoints the CLI itself calls", "outplane", "schema")
 	if len(req.Args) == 1 {
 		return e.WithDetail("given", req.Args[0])

@@ -55,7 +55,7 @@ func bucketKeyList() Command {
 		Idempotent:   true,
 
 		APICalls: []string{
-			"GET /api/Bucket/GetBucketsByTeamId",
+			"GET /api/Bucket/GetBucketsByOrganizationId",
 			"GET /api/Bucket/GetAccessKeys/{bucketId}",
 		},
 
@@ -66,7 +66,7 @@ func bucketKeyList() Command {
 			"bucket.not_found",
 			"usage.missing_argument",
 			"usage.empty_argument",
-			"context.no_team",
+			"auth.token_rejected",
 		},
 		ExitCodes: []int{0, 2, 3, 5, 8},
 
@@ -134,7 +134,7 @@ func bucketKeyCreate() Command {
 		SuppressGlobals: []string{"fields"},
 
 		APICalls: []string{
-			"GET /api/Bucket/GetBucketsByTeamId",
+			"GET /api/Bucket/GetBucketsByOrganizationId",
 			"POST /api/Bucket/CreateAccessKey/{bucketId}",
 		},
 
@@ -182,7 +182,7 @@ func bucketKeyCreate() Command {
 			"usage.flag_not_applicable",
 			"usage.missing_argument",
 			"usage.empty_argument",
-			"context.no_team",
+			"auth.token_rejected",
 		},
 		ExitCodes: []int{0, 1, 2, 3, 5, 6, 7, 8, 124},
 
@@ -263,7 +263,7 @@ func bucketKeyDelete() Command {
 		SupportsDryRun: true,
 
 		APICalls: []string{
-			"GET /api/Bucket/GetBucketsByTeamId",
+			"GET /api/Bucket/GetBucketsByOrganizationId",
 			"GET /api/Bucket/GetAccessKeys/{bucketId}",
 			"DELETE /api/Bucket/DeleteAccessKey/{bucketId}/{accessKeyId}",
 		},
@@ -295,7 +295,7 @@ func bucketKeyDelete() Command {
 			"bucket.not_found",
 			"usage.missing_argument",
 			"usage.empty_argument",
-			"context.no_team",
+			"auth.token_rejected",
 		},
 		ExitCodes: []int{0, 2, 3, 4, 5, 8},
 

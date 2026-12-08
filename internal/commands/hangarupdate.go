@@ -28,8 +28,8 @@ func hangarUpdate(ctx context.Context, req Request) (output.Table, error) {
 		return output.Table{}, clierr.New(clierr.KindUsage, "nothing to change").
 			WithCode("usage.no_change").
 			WithHint("Name the idle timeout to set: %s.", strings.Join(core.IdleTimeoutChoices(), ", ")).
-			WithStep("see the current one", withTeam(req, "outplane", "hangar", "get", name, "--fields", "idleTimeoutMinutes")...).
-			WithStep("set one", withTeam(req, "outplane", "hangar", "update", name, "--idle-timeout", "1h")...)
+			WithStep("see the current one", withOrg(req, "outplane", "hangar", "get", name, "--fields", "idleTimeoutMinutes")...).
+			WithStep("set one", withOrg(req, "outplane", "hangar", "update", name, "--idle-timeout", "1h")...)
 	}
 
 	minutes, err := parseIdleTimeout(req.Flags.String("idle-timeout"))
@@ -72,14 +72,14 @@ func hangarUpdate(ctx context.Context, req Request) (output.Table, error) {
 
 	if minutes == nil {
 		req.CLI.Out.Note("%s no longer pauses on its own. Pause it yourself: %s", hangar.Name,
-			strings.Join(withTeam(req, "outplane", "hangar", "pause", hangar.Name), " "))
+			strings.Join(withOrg(req, "outplane", "hangar", "pause", hangar.Name), " "))
 	} else {
 		req.CLI.Out.Note("%s now pauses once it has been idle for %s, with no output in its terminal and "+
 			"no key from anyone connected. It is checked every 5 minutes.", hangar.Name, label)
 	}
 	if hangar.Paused {
 		req.CLI.Out.Note("It is paused now, and stays paused until it is resumed: %s",
-			strings.Join(withTeam(req, "outplane", "hangar", "resume", hangar.Name), " "))
+			strings.Join(withOrg(req, "outplane", "hangar", "resume", hangar.Name), " "))
 	}
 	return hangarUpdateTable(hangar, minutes, true), nil
 }
@@ -97,7 +97,7 @@ func explainHangarUpdateRefusal(req Request, err error) error {
 	switch {
 	case e.Kind == clierr.KindNotFound:
 		return e.WithCode("hangar.not_found").
-			WithStep("see the team's Hangars", withTeam(req, "outplane", "hangar", "list")...)
+			WithStep("see the organization's Hangars", withOrg(req, "outplane", "hangar", "list")...)
 	case e.Kind == clierr.KindUsage && e.Code == "":
 		return e.WithCode("hangar.idle_timeout_invalid")
 	}

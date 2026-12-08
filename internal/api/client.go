@@ -1,22 +1,21 @@
 // Package api is the only package that speaks HTTP to the Out Plane API.
 //
-// It exists to contain three pieces of knowledge that would otherwise leak
-// into every command:
+// It exists to contain two pieces of knowledge that would otherwise leak into
+// every command:
 //
 //  1. The response envelope. Every endpoint, success or failure, returns
 //     {data, statusCode, message, isSuccessful, error:{errors[], isShow}}.
 //     Commands should see a decoded result or an error, never that shape.
 //
-//  2. The X-Team-Id header. It is required by most endpoints and, critically,
-//     is checked before any authentication logic runs. A missing header is a
-//     400 even with a perfectly valid token, which is a confusing failure the
-//     client should make impossible rather than explain.
-//
-//  3. The status code mapping, which is unusual on this API and gets
+//  2. The status code mapping, which is unusual on this API and gets
 //     misdiagnosed constantly:
-//     403 means authorisation failed. It is not 401.
-//     402 means a Hobby team hit a plan limit.
-//     429 means a Pro team hit a plan limit. It is NOT rate limiting.
+//     401 means the token was turned down: revoked, expired or unknown.
+//     403 means the token is good but may not do this.
+//     402 and 429 mean the organization hit a plan limit. 429 is NOT rate
+//     limiting.
+//
+// No organization is named on a request. A token belongs to exactly one, and
+// the API acts on that one.
 package api
 
 import (
@@ -59,7 +58,6 @@ func userAgent(version, osArch string) string {
 type Client struct {
 	baseURL string
 	token   string
-	teamID  string
 	version string
 	osArch  string
 
@@ -71,7 +69,6 @@ type Client struct {
 type Config struct {
 	BaseURL string
 	Token   string
-	TeamID  string
 	Version string
 	OSArch  string
 	Timeout time.Duration
@@ -85,7 +82,6 @@ func New(cfg Config) *Client {
 	return &Client{
 		baseURL: strings.TrimRight(cfg.BaseURL, "/"),
 		token:   cfg.Token,
-		teamID:  cfg.TeamID,
 		version: cfg.Version,
 		osArch:  cfg.OSArch,
 		http:    &http.Client{Timeout: cfg.Timeout},
@@ -106,9 +102,8 @@ type envelope struct {
 		Errors []string `json:"errors"`
 		// isShow exists on the wire but is deliberately not read. It marks
 		// only two exception types as displayable, which would mean discarding
-		// the API's most useful messages ("Api token has been revoked.",
-		// "Missing or invalid X-Team-Id header."). The HTTP status is the
-		// reliable discriminator instead; see toError.
+		// the API's most useful messages. The HTTP status is the reliable
+		// discriminator instead; see toError.
 	} `json:"error"`
 }
 
@@ -140,8 +135,8 @@ func (c *Client) Delete(ctx context.Context, path string, out any) error {
 // decode would look for a "data" field that is not there and report an empty
 // result instead of a failure.
 //
-// The credential and team headers are the same ones the API gets, because the
-// gateway authorises against the same token.
+// The credential header is the same one the API gets, because the gateway
+// authorises against the same token.
 func (c *Client) GetAbsolute(ctx context.Context, rawURL string) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
 	if err != nil {
@@ -186,10 +181,10 @@ type RawResponse struct {
 // Raw performs a request this package knows nothing about.
 //
 // It is the escape hatch's transport, and it deliberately keeps everything the
-// ordinary path provides: the credential, the team header, the version header,
-// and the same status mapping, so that a 403 through here exits the way a 403
-// through `app list` does. What it does not do is decode into a type, because
-// there is no type to decode into.
+// ordinary path provides: the credential, the version header and the same
+// status mapping, so that a 403 through here exits the way a 403 through
+// `app list` does. What it does not do is decode into a type, because there is
+// no type to decode into.
 func (c *Client) Raw(ctx context.Context, method, path string, body []byte) (RawResponse, error) {
 	var reader io.Reader
 	if len(body) > 0 {
@@ -235,11 +230,11 @@ func (c *Client) Raw(ctx context.Context, method, path string, body []byte) (Raw
 
 // Dial opens a WebSocket to the API.
 //
-// A socket gets everything a request gets: the same credential, the same team
-// header, the same version header. The one thing it must not inherit is the
-// client's timeout, which bounds a whole exchange and would cut a live session
-// off after thirty seconds. Bounding the handshake alone is the transport's
-// job, so this uses a client of its own.
+// A socket gets everything a request gets: the same credential and the same
+// version header. The one thing it must not inherit is the client's timeout,
+// which bounds a whole exchange and would cut a live session off after thirty
+// seconds. Bounding the handshake alone is the transport's job, so this uses a
+// client of its own.
 //
 // The credential travels in Authorization, as it does everywhere else in this
 // package. The console cannot do that, because a browser may not set headers on
@@ -271,9 +266,10 @@ func (c *Client) Dial(ctx context.Context, path string, query url.Values, subpro
 	})
 	if err != nil {
 		// A handshake that reached the server fails with a status, and the
-		// status is the whole diagnosis: 403 for another team's application,
-		// 404 for an instance that has restarted since it was listed. One that
-		// never got a response is a network failure and reads as one.
+		// status is the whole diagnosis: 403 for another organization's
+		// application, 404 for an instance that has restarted since it was
+		// listed. One that never got a response is a network failure and reads
+		// as one.
 		if resp == nil {
 			return nil, transportError(err, "the Out Plane API")
 		}
@@ -312,7 +308,7 @@ func socketEnvelope(resp *http.Response) envelope {
 	return env
 }
 
-// setHeaders applies the credential, the team and the version to a request.
+// setHeaders applies the credential and the version to a request.
 //
 // Shared by every path out of this package so that a header added for one
 // cannot be forgotten on the others; the version header in particular decides
@@ -332,12 +328,6 @@ func (c *Client) headers(h http.Header, hasBody bool) {
 	}
 	if c.token != "" {
 		h.Set("Authorization", "Bearer "+c.token)
-	}
-	// Sent on every request, not only where it is needed: the header is checked
-	// before authentication, so omitting it produces a 400 that looks nothing
-	// like the real problem.
-	if c.teamID != "" {
-		h.Set("X-Team-Id", c.teamID)
 	}
 }
 
@@ -432,16 +422,8 @@ func toHostError(status int, env envelope, reqID string, host string) *clierr.Er
 
 	switch {
 	case status == http.StatusBadRequest:
-		e := clierr.New(clierr.KindUsage, "%s", fallback(apiMessage, "the request was rejected"))
-		// The single most common cause, and the least self-explanatory.
-		if strings.Contains(apiMessage, "X-Team-Id") {
-			return e.WithCode("context.no_team").
-				WithHint("No team was resolved for this command.").
-				WithStep("choose a team for this directory", "outplane", "link").
-				WithStep("or name one for this invocation", "outplane", "app", "list", "--team", "<TEAM_SLUG>").
-				WithRequestID(reqID)
-		}
-		return e.WithRequestID(reqID)
+		return clierr.New(clierr.KindUsage, "%s", fallback(apiMessage, "the request was rejected")).
+			WithRequestID(reqID)
 
 	case status == http.StatusUpgradeRequired:
 		// This release is older than the API serves. Nothing about the request
@@ -457,9 +439,9 @@ func toHostError(status int, env envelope, reqID string, host string) *clierr.Er
 			WithRequestID(reqID)
 
 	case status == http.StatusUnauthorized:
-		// The JWT middleware rejected the token before any controller saw it:
-		// a bad signature, a malformed token, or one that has expired. There is
-		// no envelope on this response, because nothing in the application ran.
+		// The token was turned down before any controller saw it: revoked,
+		// expired, malformed, or never issued for this API. There is no
+		// envelope on this response, because nothing in the application ran.
 		//
 		// Both this and 403 have to be handled. An earlier version of this
 		// function mapped only 403, on the belief that the API never returns
@@ -468,19 +450,20 @@ func toHostError(status int, env envelope, reqID string, host string) *clierr.Er
 		// network for a problem in the credential.
 		return clierr.New(clierr.KindAuth, "the token was rejected").
 			WithCode("auth.token_rejected").
-			WithHint("It is expired, malformed, or was not issued by this API.").
+			WithHint("It was revoked, has expired, or was not issued for this API. "+
+				"Tokens are created and revoked in the console.").
 			WithStep("check the current credential", "outplane", "whoami").
 			WithStep("sign in again", "outplane", "login").
 			WithRequestID(reqID)
 
 	case status == http.StatusForbidden:
-		// Authenticated, but not allowed. This API also uses 403 where others
-		// would use 401, for a revoked token and for one belonging to another
-		// team, so this branch cannot assume the caller is merely lacking a
-		// permission.
+		// Authenticated, but not allowed: a role the token does not carry, or a
+		// resource that belongs to another organization. A token's role is an
+		// ordinary member's, so an admin-only action lands here too.
 		return clierr.New(clierr.KindAuth, "%s", fallback(apiMessage, "not authorised")).
 			WithCode("auth.forbidden").
-			WithHint("The token may be revoked, or belong to a different team.").
+			WithHint("The token may lack the role this needs, or the resource belongs "+
+				"to a different organization.").
 			WithStep("check the current credential", "outplane", "whoami").
 			WithStep("sign in again", "outplane", "login").
 			WithRequestID(reqID)
@@ -494,22 +477,22 @@ func toHostError(status int, env envelope, reqID string, host string) *clierr.Er
 			WithRequestID(reqID)
 
 	case status == http.StatusPaymentRequired:
-		// A Hobby team over its plan limit.
+		// An organization over its plan limit, with a plan above it to move to.
 		return clierr.New(clierr.KindQuota, "%s", fallback(apiMessage, "plan limit reached")).
 			WithCode("quota.upgrade_required").
-			WithHint("This team is on the Hobby plan and has reached its limit. Plans are "+
+			WithHint("This organization has reached its plan's limit. Plans are "+
 				"changed in the console; the CLI has no billing commands.").
-			WithStep("see what this team is using", "outplane", "app", "list").
+			WithStep("see what this organization is using", "outplane", "app", "list").
 			WithRequestID(reqID)
 
 	case status == http.StatusTooManyRequests:
-		// A Pro team over its plan limit. Not rate limiting: this API has no
-		// rate limiter. Retrying will never succeed, so Retryable stays false.
+		// An organization over its plan limit. Not rate limiting: this API has
+		// no rate limiter. Retrying will never succeed, so Retryable stays false.
 		return clierr.New(clierr.KindQuota, "%s", fallback(apiMessage, "plan limit reached")).
 			WithCode("quota.limit_reached").
 			WithHint("This is a plan limit, not rate limiting. Retrying will not help. "+
 				"Limits are raised in the console; the CLI has no billing commands.").
-			WithStep("see what this team is using", "outplane", "app", "list").
+			WithStep("see what this organization is using", "outplane", "app", "list").
 			WithRequestID(reqID)
 
 	case status >= 500:

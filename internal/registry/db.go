@@ -2,7 +2,7 @@ package registry
 
 // Managed PostgreSQL.
 //
-// The platform provisions these; nothing here runs as one of the team's own
+// The platform provisions these; nothing here runs as one of the organization's own
 // applications. Facts that shape the commands:
 //
 //   - Provisioning is not instant. Creating returns a database in a
@@ -63,8 +63,8 @@ func dbFields() []Field {
 func dbList() Command {
 	return Command{
 		Path:  []string{"db", "list"},
-		Short: "list the team's managed databases",
-		Long: "Lists the managed PostgreSQL databases in the team.\n\n" +
+		Short: "list the organization's managed databases",
+		Long: "Lists the managed PostgreSQL databases in the organization.\n\n" +
 			"These are provisioned by the platform. A database engine you run yourself is " +
 			"an ordinary application and appears in `outplane app list`.",
 
@@ -73,10 +73,10 @@ func dbList() Command {
 		Session:      SessionAny,
 		Idempotent:   true,
 
-		APICalls:     []string{"GET /api/DataStorage/GetAllDataSourcesByTeamId"},
+		APICalls:     []string{"GET /api/DataStorage/GetAllDataSourcesByOrganizationId"},
 		OutputFields: dbFields(),
 
-		ErrorCodes: []string{"context.no_team"},
+		ErrorCodes: []string{"auth.token_rejected"},
 		ExitCodes:  []int{0, 2, 3, 8},
 
 		Examples: []Example{
@@ -134,7 +134,7 @@ func dbGet() Command {
 		Idempotent:   true,
 
 		APICalls: []string{
-			"GET /api/DataStorage/GetAllDataSourcesByTeamId",
+			"GET /api/DataStorage/GetAllDataSourcesByOrganizationId",
 			"GET /api/DataStorage/GetDataStorageById/{id}/false",
 			"GET /api/DataStorage/GetDataStorageRolesAndDatabases/{id}",
 			"GET /api/IPAccessProfile/GetByDataStorageId/{dataStorageId}",
@@ -397,7 +397,7 @@ func dbCreate() Command {
 				"until status is active; connecting sooner fails.",
 			"There is no default region, because it cannot be changed afterwards and a wrong " +
 				"one means moving the data by hand.",
-			"How many databases a team may have is a plan limit, so exceeding it is exit 7 " +
+			"How many databases an organization may have is a plan limit, so exceeding it is exit 7 " +
 				"rather than a validation error.",
 		},
 

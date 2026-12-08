@@ -66,7 +66,7 @@ func domainFields() []Field {
 func domainList() Command {
 	return Command{
 		Path:  []string{"domain", "list"},
-		Short: "list the team's custom domains",
+		Short: "list the organization's custom domains",
 		Long: "Lists every route: a host, a path, and the application it goes to.\n\n" +
 			"A route with no application is registered and answers nothing, which is the " +
 			"state a domain is added in.",
@@ -84,12 +84,12 @@ func domainList() Command {
 
 		OutputFields: domainFields(),
 
-		ErrorCodes: []string{"app.not_found", "context.no_team"},
+		ErrorCodes: []string{"app.not_found", "auth.token_rejected"},
 		ExitCodes:  []int{0, 2, 3, 5, 8},
 
 		Examples: []Example{
 			{
-				Title:   "every domain in the team",
+				Title:   "every domain in the organization",
 				Command: "outplane domain list",
 				Argv:    []string{"outplane", "domain", "list"},
 				Risk:    RiskRead,
@@ -135,7 +135,7 @@ func domainDNS() Command {
 			"A subdomain takes a CNAME. An apex domain cannot have one and takes an A " +
 			"record instead.\n\n" +
 			"Nothing is asked of the platform, so this works before the domain is added and " +
-			"without being signed in to the team that will hold it.",
+			"without being signed in to the organization that will hold it.",
 
 		Risk:         RiskRead,
 		RequiresAuth: false,
@@ -290,7 +290,7 @@ func domainAdd() Command {
 				"deployed successfully.",
 			"Adding does not make it work. DNS has to point at the record this prints, and " +
 				"the certificate follows once it resolves.",
-			"How many domains a team may have is a plan limit, so exceeding it is exit 7.",
+			"How many domains an organization may have is a plan limit, so exceeding it is exit 7.",
 		},
 
 		Related: []string{"domain dns", "domain point", "domain list"},

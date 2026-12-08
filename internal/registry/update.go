@@ -46,8 +46,8 @@ func update() Command {
 			},
 		},
 
-		// The team has nothing to do with which binary is on this machine.
-		SuppressGlobals: []string{"team"},
+		// The organization has nothing to do with which binary is on this machine.
+		SuppressGlobals: []string{"org"},
 
 		OutputFields: []Field{
 			{Name: "method", Type: "string", Description: "npm | the install script | unknown"},

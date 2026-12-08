@@ -8,7 +8,7 @@ package registry
 //
 // Two facts shape it:
 //
-//   - The list is per user, not per team. It comes from the connections of
+//   - The list is per user, not per organization. It comes from the connections of
 //     whoever created the token, which is why an application cannot be created
 //     from a repository a colleague can see and you cannot.
 //   - The endpoint's paging arguments are applied to each connection separately
@@ -25,7 +25,7 @@ func repoList() Command {
 		Aliases: []string{"repo"},
 		Short:   "list the repositories you can deploy from or clone into a Hangar",
 		Long: "Lists every repository your account has connected to Out Plane.\n\n" +
-			"This is your own list, not your team's. A repository a colleague can " +
+			"This is your own list, not your organization's. A repository a colleague can " +
 			"deploy will not appear here unless you have access to it too, which is " +
 			"how it works everywhere else that deploys from a repository.\n\n" +
 			"The address for connecting more is printed every time, because the usual " +
@@ -90,8 +90,8 @@ func repoList() Command {
 		},
 
 		AutomationNotes: []string{
-			"The list belongs to the user who created the token, not to the team. Two members " +
-				"of one team can see different repositories here, and each can only create " +
+			"The list belongs to the user who created the token, not to the organization. Two members " +
+				"of one organization can see different repositories here, and each can only create " +
 				"applications from their own.",
 			"Everything is returned in one response. The endpoint's paging arguments are " +
 				"applied per connection and concatenated, so they cannot be used, and this " +

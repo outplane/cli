@@ -11,8 +11,9 @@ import (
 
 // Managed PostgreSQL.
 //
-// The platform provisions the database itself; nothing here runs in the team's
-// own applications. That has two consequences the commands have to carry:
+// The platform provisions the database itself; nothing here runs in the
+// organization's own applications. That has two consequences the commands have
+// to carry:
 //
 //   - Provisioning is not instant. A database is created in a Provisioning
 //     state and becomes Active when the provider has it ready, so a caller that
@@ -76,10 +77,10 @@ var (
 	}
 )
 
-// ListDatabases returns the team's managed databases, sorted by name.
+// ListDatabases returns the organization's managed databases, sorted by name.
 func ListDatabases(ctx context.Context, c *api.Client) ([]Database, error) {
 	var dtos []databaseDTO
-	if err := c.Get(ctx, "/DataStorage/GetAllDataSourcesByTeamId", &dtos); err != nil {
+	if err := c.Get(ctx, "/DataStorage/GetAllDataSourcesByOrganizationId", &dtos); err != nil {
 		return nil, err
 	}
 
@@ -117,13 +118,13 @@ func decodeDatabase(d databaseDTO) Database {
 	}
 }
 
-// CreateDatabase provisions a managed PostgreSQL instance.
-func CreateDatabase(ctx context.Context, c *api.Client, teamID, name, version, region string) (Database, error) {
+// CreateDatabase provisions a managed PostgreSQL instance in the token's
+// organization.
+func CreateDatabase(ctx context.Context, c *api.Client, name, version, region string) (Database, error) {
 	body := map[string]any{
 		"name":    name,
 		"version": version,
 		"region":  region,
-		"teamId":  teamID,
 	}
 
 	var dto databaseDTO
@@ -233,7 +234,7 @@ type DatabaseNotFoundError struct {
 }
 
 func (e *DatabaseNotFoundError) Error() string {
-	return fmt.Sprintf("no database called %q in this team", e.Ref)
+	return fmt.Sprintf("no database called %q in this organization", e.Ref)
 }
 
 // AmbiguousDatabaseError means two databases share a name.

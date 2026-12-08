@@ -28,51 +28,44 @@ const followInterval = 2 * time.Second
 // gateway is a resolved connection to the observability hosts.
 //
 // Logs and metrics live on separate hosts with separate query languages, but
-// everything around them is shared: the same credential, the same team, the
-// same reason a token without a team slug cannot read either.
+// everything around them is shared: the same credential and the same
+// organization.
 type gateway struct {
-	client   *api.Client
-	base     string
-	metrics  string
-	teamSlug string
+	client  *api.Client
+	base    string
+	metrics string
+	orgSlug string
 }
 
 // openGateway resolves everything a gateway query needs, or says what is
 // missing.
-func openGateway(req Request) (gateway, error) {
+func openGateway(ctx context.Context, req Request) (gateway, error) {
 	cli := req.CLI
-
-	if cli.Config.TeamError != nil {
-		return gateway{}, cli.SignInError()
-	}
-
-	// The gateway addresses streams by team slug. A token that carries only a
-	// team id therefore cannot read anything here at all, and saying which
-	// token would work is more useful than an empty result.
-	teamSlug := cli.Config.TeamSlug.Value
-	if teamSlug == "" {
-		return gateway{}, clierr.New(clierr.KindUsage, "this credential does not name its team").
-			WithCode("logs.no_team_slug").
-			WithHint("Logs are addressed by team name, which older tokens do not carry.").
-			WithStep("create a replacement token", "outplane", "login")
-	}
 
 	client, err := cli.APIClient()
 	if err != nil {
 		return gateway{}, err
 	}
 
+	// The gateway addresses streams by organization slug. A stored credential
+	// recorded it at sign-in; a token from the environment has it asked of the
+	// API once.
+	_, orgSlug, err := cli.Organization(ctx)
+	if err != nil {
+		return gateway{}, err
+	}
+
 	return gateway{
-		client:   client,
-		base:     cli.Config.LogURL.Value,
-		metrics:  cli.Config.MetricsURL.Value,
-		teamSlug: teamSlug,
+		client:  client,
+		base:    cli.Config.LogURL.Value,
+		metrics: cli.Config.MetricsURL.Value,
+		orgSlug: orgSlug,
 	}, nil
 }
 
 // gatewayApp resolves which application a gateway query is about, by name.
 //
-// Empty means the whole team, which both commands accept and which is what
+// Empty means the whole organization, which both commands accept and which is what
 // somebody wants before they know where a problem is. The gateway matches on
 // the name rather than the id, so a reference has to be resolved even though
 // every other command would pass it straight through.
@@ -82,7 +75,7 @@ func gatewayApp(ctx context.Context, req Request) (string, error) {
 	case len(req.Args) > 0:
 		// An argument that is present but empty is not the same as no argument.
 		// `outplane metrics "$APP"` with APP unset would otherwise report the
-		// whole team, which is a different answer to the one that was asked
+		// whole organization, which is a different answer to the one that was asked
 		// for and looks exactly like a correct one.
 		if strings.TrimSpace(req.Args[0]) == "" {
 			return "", emptyAppArgument("Omit the argument entirely to ask about every application.")
@@ -113,7 +106,7 @@ func emptyAppArgument(omission string) error {
 	return clierr.New(clierr.KindUsage, "the application argument is empty").
 		WithCode("usage.empty_argument").
 		WithHint("This is what an unset variable looks like. %s", omission).
-		WithStep("see what this team has", "outplane", "app", "list")
+		WithStep("see what this organization has", "outplane", "app", "list")
 }
 
 // buildWindow reads --since and --lines.

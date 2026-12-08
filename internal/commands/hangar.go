@@ -18,8 +18,8 @@ func init() {
 	register("hangar connect", hangarConnect)
 }
 
-// hangarList reports the team's Hangars. It follows app list: one request, the
-// whole set.
+// hangarList reports the organization's Hangars. It follows app list: one
+// request, the whole set.
 func hangarList(ctx context.Context, req Request) (output.Table, error) {
 	client, err := req.CLI.APIClient()
 	if err != nil {
@@ -88,11 +88,12 @@ func hangarRow(h core.Hangar) map[string]any {
 // terminalReset switches off what a program in the session may have switched on
 // in the reader's terminal: mouse reporting in its three forms and their
 // encoding, focus events, bracketed paste, extended keys, a hidden cursor, the
-// alternate screen, keypad mode and a scroll region. A session left by detaching has switched them off
-// already; one that ends any other way leaves them on, and the shell the reader
-// returns to receives mouse movements as typed characters. The cursor is saved
-// around the steps that move it (leaving an alternate screen that was never
-// entered, and resetting the scroll region), so it stays where it is.
+// alternate screen, keypad mode and a scroll region. A session left by
+// detaching has switched them off already; one that ends any other way leaves
+// them on, and the shell the reader returns to receives mouse movements as
+// typed characters. The cursor is saved around the steps that move it (leaving
+// an alternate screen that was never entered, and resetting the scroll region),
+// so it stays where it is.
 const terminalReset = "\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l" +
 	"\x1b[?1004l\x1b[?2004l\x1b[>4;0m\x1b[?25h\x1b7\x1b[?1049l" +
 	"\x1b[?1l\x1b>\x1b7\x1b[r\x1b8"
@@ -153,7 +154,7 @@ func targetHangar(ctx context.Context, req Request, verb string) (core.Hangar, e
 	if len(req.Args) == 0 {
 		return core.Hangar{}, clierr.New(clierr.KindUsage, "no Hangar given").
 			WithCode("usage.missing_argument").
-			WithStep("see the team's Hangars", "outplane", "hangar", "list").
+			WithStep("see the organization's Hangars", "outplane", "hangar", "list").
 			WithStep(verb+" one", "outplane", "hangar", verb, "<HANGAR_NAME>")
 	}
 	if strings.TrimSpace(req.Args[0]) == "" {
@@ -186,10 +187,10 @@ func resolveHangar(ctx context.Context, req Request, ref string) (core.Hangar, e
 		e := clierr.New(clierr.KindNotFound, "%v", notFound).
 			WithCode("hangar.not_found")
 		if len(notFound.Available) > 0 {
-			e = e.WithHint("This team has: %s.", strings.Join(notFound.Available, ", ")).
+			e = e.WithHint("This organization has: %s.", strings.Join(notFound.Available, ", ")).
 				WithDetail("availableHangars", notFound.Available)
 		} else {
-			e = e.WithHint("This team has no Hangars yet.").
+			e = e.WithHint("This organization has no Hangars yet.").
 				WithStep("create one", "outplane", "hangar", "create", "<NAME>")
 		}
 		return core.Hangar{}, e
@@ -209,18 +210,20 @@ func resolveHangar(ctx context.Context, req Request, ref string) (core.Hangar, e
 
 // connectArgv is this command as somebody would run it again later.
 func connectArgv(req Request, hangar core.Hangar) []string {
-	return withTeam(req, "outplane", "hangar", "connect", hangar.Name)
+	return withOrg(req, "outplane", "hangar", "connect", hangar.Name)
 }
 
-// withTeam is a command handed over to be run later, with the team it needs.
+// withOrg is a command handed over to be run later, with the organization it
+// needs.
 //
-// A team named with --team applies to this invocation only, so a command
-// printed without it would reach whichever team is in effect next time, and a
-// Hangar's name is unique only within its team. A team from anywhere else is
-// still in effect then, and repeating it would only add noise.
-func withTeam(req Request, argv ...string) []string {
-	if team := req.CLI.Config.TeamSlug; team.Source == config.SourceFlag && team.Value != "" {
-		argv = append(argv, "--team", team.Value)
+// An organization named with --org applies to this invocation only, so a
+// command printed without it would reach whichever organization is in effect
+// next time, and a Hangar's name is unique only within its organization. An
+// organization from anywhere else is still in effect then, and repeating it
+// would only add noise.
+func withOrg(req Request, argv ...string) []string {
+	if org := req.CLI.Config.OrgSlug; org.Source == config.SourceFlag && org.Value != "" {
+		argv = append(argv, "--org", org.Value)
 	}
 	return argv
 }
@@ -246,7 +249,7 @@ func notRunning(req Request, err error, hangar core.Hangar) error {
 	case "paused":
 		hint = "A paused Hangar accepts a connection once it is resumed."
 		e.Retryable = false
-		e = e.WithStep("resume it", withTeam(req, "outplane", "hangar", "resume", hangar.Name)...)
+		e = e.WithStep("resume it", withOrg(req, "outplane", "hangar", "resume", hangar.Name)...)
 	default:
 		hint = "This Hangar is " + hangar.Status + " and accepts a connection once it runs again."
 		e.Retryable = false

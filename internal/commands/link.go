@@ -20,14 +20,14 @@ func init() {
 
 // link writes .outplane/link.json for the current directory.
 //
-// The team is whatever this invocation already resolved to, which means
-// `--team acme outplane link` records acme without link needing its own flag.
+// The organization is whatever this invocation already resolved to, which means
+// `--org acme outplane link` records acme without link needing its own flag.
 // The application, if named, is resolved through the same exact-match path
 // every other command uses.
 func link(ctx context.Context, req Request) (output.Table, error) {
 	cli := req.CLI
 
-	if cli.Config.TeamError != nil {
+	if cli.Config.OrgError != nil {
 		return output.Table{}, cli.SignInError()
 	}
 
@@ -36,10 +36,13 @@ func link(ctx context.Context, req Request) (output.Table, error) {
 		return output.Table{}, clierr.New(clierr.KindInternal, "could not read the working directory: %v", err)
 	}
 
-	next := config.Link{
-		TeamID:   cli.Config.TeamID.Value,
-		TeamSlug: cli.Config.TeamSlug.Value,
+	// A supplied token this machine never stored has its organization asked of
+	// the API; a link has to name it, or it would point nowhere.
+	orgID, orgSlug, err := cli.Organization(ctx)
+	if err != nil {
+		return output.Table{}, err
 	}
+	next := config.Link{OrgID: orgID, OrgSlug: orgSlug}
 
 	if len(req.Args) > 0 {
 		app, err := resolveApp(ctx, req, req.Args[0])
@@ -66,15 +69,15 @@ func link(ctx context.Context, req Request) (output.Table, error) {
 
 	return output.Table{
 		Single:  true,
-		Columns: []string{"path", "teamSlug", "teamId", "appName", "appId", "changed"},
+		Columns: []string{"path", "orgSlug", "orgId", "appName", "appId", "changed"},
 		Total:   1,
 		Rows: []map[string]any{{
-			"path":     path,
-			"teamSlug": nilIfEmpty(next.TeamSlug),
-			"teamId":   next.TeamID,
-			"appName":  nilIfEmpty(next.AppName),
-			"appId":    nilIfEmpty(next.AppID),
-			"changed":  changed,
+			"path":    path,
+			"orgSlug": next.OrgSlug,
+			"orgId":   next.OrgID,
+			"appName": nilIfEmpty(next.AppName),
+			"appId":   nilIfEmpty(next.AppID),
+			"changed": changed,
 		}},
 	}, nil
 }
@@ -82,9 +85,9 @@ func link(ctx context.Context, req Request) (output.Table, error) {
 // describeLink says what was linked, and warns about the one case that
 // surprises people: a link further up the tree that this one now shadows.
 func describeLink(req Request, l config.Link, dir string) {
-	target := l.TeamSlug
+	target := l.OrgSlug
 	if l.AppName != "" {
-		target = l.AppName + " in " + l.TeamSlug
+		target = l.AppName + " in " + l.OrgSlug
 	}
 	req.CLI.Out.Note("This directory is linked to %s.", target)
 
@@ -111,10 +114,10 @@ func linkInDir(dir string) *config.Link {
 	// Path is unexported and not part of the value comparison, so a copy of the
 	// fields is what gets compared by the caller.
 	return &config.Link{
-		TeamID:   l.TeamID,
-		TeamSlug: l.TeamSlug,
-		AppID:    l.AppID,
-		AppName:  l.AppName,
+		OrgID:   l.OrgID,
+		OrgSlug: l.OrgSlug,
+		AppID:   l.AppID,
+		AppName: l.AppName,
 	}
 }
 
@@ -139,12 +142,12 @@ func resolveApp(ctx context.Context, req Request, ref string) (core.App, error) 
 	if errors.As(err, &notFound) {
 		e := clierr.New(clierr.KindNotFound, "%v", notFound).
 			WithCode("app.not_found").
-			WithStep("see what this team has", "outplane", "app", "list")
+			WithStep("see what this organization has", "outplane", "app", "list")
 		if len(notFound.Available) > 0 {
-			e = e.WithHint("This team has: %s.", strings.Join(notFound.Available, ", ")).
+			e = e.WithHint("This organization has: %s.", strings.Join(notFound.Available, ", ")).
 				WithDetail("availableApps", notFound.Available)
 		} else {
-			e = e.WithHint("This team has no applications yet.")
+			e = e.WithHint("This organization has no applications yet.")
 		}
 		return core.App{}, e
 	}
@@ -209,7 +212,7 @@ func targetAppRef(ctx context.Context, req Request, ref *string, command ...stri
 		WithHint("Name the application, or link the directory once and omit it afterwards.").
 		WithStep("name an application", named...).
 		WithStep("or link this directory", "outplane", "link", "<APP_NAME>").
-		WithStep("see what this team has", "outplane", "app", "list")
+		WithStep("see what this organization has", "outplane", "app", "list")
 }
 
 // unlink deletes the link that is in effect.

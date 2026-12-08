@@ -29,7 +29,7 @@ at it. `OUTPLANE_SKIP_SKILLS=1` leaves your editor's configuration alone.
 Pin a version, or choose where it goes:
 
 ```bash
-OUTPLANE_VERSION=v0.2.17 OUTPLANE_INSTALL_DIR=~/bin \
+OUTPLANE_VERSION=v0.3.0 OUTPLANE_INSTALL_DIR=~/bin \
   sh -c "$(curl -fsSL https://outplane.com/install.sh)"
 ```
 
@@ -59,9 +59,9 @@ outplane version
 
 ```bash
 outplane login            # opens the console; approve there, nothing to copy
-outplane link checkout    # remember this directory's team and app
+outplane link checkout    # remember this directory's organization and app
 outplane status           # what the next command will act on, and why
-outplane app list         # everything in the current team
+outplane app list         # everything in the current organization
 ```
 
 `login` opens a browser and waits: the console hands the token to a listener on
@@ -93,7 +93,7 @@ runnable examples. `outplane schema` is the same surface as JSON.
 | `ip-profile` | who can reach an application or connect to a managed database, by address; `--db` points `assign` and `unassign` at a database |
 | `registry` | credentials for pulling private images |
 | `logs`, `requests`, `metrics` | what an application is printing, serving and using |
-| `login`, `logout`, `team`, `link`, `unlink` | which credential, which team, which application a command acts on |
+| `login`, `logout`, `org`, `link`, `unlink` | which credential, which organization, which application a command acts on |
 | `status`, `whoami`, `repos` | what is in effect right now, and where it came from |
 | `skills` | install the agent skill into your coding tools, and keep it current |
 | `update` | replace this binary with the newest release |

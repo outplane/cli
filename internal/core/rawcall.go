@@ -76,7 +76,7 @@ func rawPath(path string, query []string) (string, error) {
 	switch {
 	case p == "":
 		return "", usage("no path given", "api.path_required",
-			"A path is the part after /api, such as /App/GetAppsByTeamId.")
+			"A path is the part after /api, such as /App/GetAppsByOrganizationId.")
 	case strings.HasPrefix(strings.ToLower(p), "http://"),
 		strings.HasPrefix(strings.ToLower(p), "https://"):
 		// The address is configurable, by a flag that is deliberately not
@@ -86,7 +86,7 @@ func rawPath(path string, query []string) (string, error) {
 		return "", usage("give a path, not a full address", "api.path_invalid",
 			"The host comes from the configured API address, and this command "+
 				"cannot be pointed somewhere else. A path looks like "+
-				"/App/GetAppsByTeamId.")
+				"/App/GetAppsByOrganizationId.")
 	}
 
 	// A leading slash is optional, because half the world writes one and the

@@ -25,7 +25,7 @@ func init() {
 //
 // The same seven commands as env group, in the same order, taking the same
 // --app flag on the two that attach and detach. That is not imitation for its
-// own sake: the thing has the same shape, a team-level object attached to
+// own sake: the thing has the same shape, an organization-level object attached to
 // applications and detached by the attachment's own id, so a reader who knows
 // one already knows this. --db beside --app attaches the same profile to a
 // managed database instead.
@@ -67,7 +67,7 @@ func ipProfileList(ctx context.Context, req Request) (output.Table, error) {
 	}
 
 	if len(profiles) == 0 {
-		table.Footer = "This team has none, so every application and database is reachable from anywhere."
+		table.Footer = "This organization has none, so every application and database is reachable from anywhere."
 	}
 	return table, nil
 }
@@ -362,7 +362,7 @@ func targetIPProfile(ctx context.Context, req Request, verb string) (core.IPProf
 	if len(req.Args) == 0 || strings.TrimSpace(req.Args[0]) == "" {
 		return core.IPProfile{}, nil, clierr.New(clierr.KindUsage, "no profile given").
 			WithCode("usage.missing_argument").
-			WithStep("see what this team has", "outplane", "ip-profile", "list").
+			WithStep("see what this organization has", "outplane", "ip-profile", "list").
 			WithStep(verb+" one", "outplane", "ip-profile", verb, "<PROFILE_NAME>")
 	}
 
@@ -466,7 +466,7 @@ func explainIPProfileNotFound(err error) error {
 
 	e := clierr.New(clierr.KindNotFound, "%v", notFound).
 		WithCode("ipprofile.not_found").
-		WithStep("see what this team has", "outplane", "ip-profile", "list")
+		WithStep("see what this organization has", "outplane", "ip-profile", "list")
 	if len(notFound.Available) > 0 {
 		return e.WithHint("It has: %s.", strings.Join(notFound.Available, ", ")).
 			WithDetail("availableProfiles", notFound.Available)

@@ -77,7 +77,7 @@ func portList() Command {
 		Idempotent:   true,
 
 		APICalls: []string{
-			"GET /api/App/GetAppsByTeamId",
+			"GET /api/App/GetAppsByOrganizationId",
 			"GET /api/App/GetAppById/{appId}",
 		},
 
@@ -172,7 +172,7 @@ func portGet() Command {
 		Output: &OutputMode{TTY: "text", Piped: "text"},
 
 		APICalls: []string{
-			"GET /api/App/GetAppsByTeamId",
+			"GET /api/App/GetAppsByOrganizationId",
 			"GET /api/App/GetAppById/{appId}",
 		},
 

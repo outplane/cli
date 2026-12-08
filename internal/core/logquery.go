@@ -63,7 +63,8 @@ func ParseLevel(s string) (LogLevel, error) {
 
 // LogFilter narrows a runtime log query.
 type LogFilter struct {
-	// Apps limits the query to these applications. Empty means the whole team.
+	// Apps limits the query to these applications. Empty means the whole
+	// organization.
 	Apps []string
 
 	// Search is a case-insensitive substring the line must contain.
@@ -78,8 +79,8 @@ type LogFilter struct {
 // Filtering happens at the gateway rather than here. Pulling everything back
 // and discarding most of it locally would work for a quiet application and
 // fall over on a busy one, which is exactly when somebody is reading logs.
-func BuildRuntimeQuery(teamSlug string, f LogFilter) string {
-	q := runtimeSelector(teamSlug, f.Apps)
+func BuildRuntimeQuery(orgSlug string, f LogFilter) string {
+	q := runtimeSelector(orgSlug, f.Apps)
 
 	if s := strings.TrimSpace(f.Search); s != "" {
 		q += fmt.Sprintf(" |~ `(?i)%s`", quoteMeta(s))
@@ -91,17 +92,16 @@ func BuildRuntimeQuery(teamSlug string, f LogFilter) string {
 
 // runtimeSelector picks the streams an application writes to.
 //
-// The namespace is the team slug, which is why a token that cannot name its
-// team cannot read logs at all. Application names are DNS labels, so they need
-// no escaping inside the pattern.
-func runtimeSelector(teamSlug string, apps []string) string {
+// The namespace is the organization slug. Application names are DNS labels, so
+// they need no escaping inside the pattern.
+func runtimeSelector(orgSlug string, apps []string) string {
 	switch len(apps) {
 	case 0:
-		return fmt.Sprintf(`{namespace=%q,managed_by="planeout"}`, teamSlug)
+		return fmt.Sprintf(`{namespace=%q,managed_by="planeout"}`, orgSlug)
 	case 1:
-		return fmt.Sprintf(`{namespace=%q,app_name=%q}`, teamSlug, apps[0])
+		return fmt.Sprintf(`{namespace=%q,app_name=%q}`, orgSlug, apps[0])
 	default:
-		return fmt.Sprintf(`{namespace=%q,app_name=~"%s"}`, teamSlug, strings.Join(apps, "|"))
+		return fmt.Sprintf(`{namespace=%q,app_name=~"%s"}`, orgSlug, strings.Join(apps, "|"))
 	}
 }
 

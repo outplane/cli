@@ -70,9 +70,9 @@ func (k Kind) ExitCode() int {
 
 // Retryable reports whether trying the same thing again could plausibly work.
 //
-// Note that quota is NOT retryable, even though it arrives as HTTP 429. The
-// Out Plane API has no rate limiter anywhere; 429 means "this team is over its
-// plan limit". An agent that treats it as backpressure will retry forever
+// Note that quota is NOT retryable, even though it arrives as HTTP 429. The Out
+// Plane API has no rate limiter anywhere; 429 means "this organization is over
+// its plan limit". An agent that treats it as backpressure will retry forever
 // against a wall.
 func (k Kind) Retryable() bool {
 	for _, e := range ExitCodes() {

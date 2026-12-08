@@ -19,7 +19,7 @@ func init() {
 // deployLogs prints one deployment's build output.
 //
 // It needs no application reference, unlike almost every other command: the
-// build log endpoint is keyed by deployment id alone and authorises on team
+// build log endpoint is keyed by deployment id alone and authorises on organization
 // membership. The build's own pod phase, which comes back beside the text, is
 // what tells --follow when to stop, so there is nothing else to ask for either.
 func deployLogs(ctx context.Context, req Request) (output.Table, error) {
@@ -128,6 +128,6 @@ func explainMissingBuild(id int, err error) error {
 		WithCode("deploy.no_build").
 		WithHint("Either the deployment does not exist, or it deployed an image that was "+
 			"already built so there was no build, or the output has since been cleaned up.").
-		WithStep("see this team's applications", "outplane", "app", "list").
+		WithStep("see this organization's applications", "outplane", "app", "list").
 		WithDetail("reason", err.Error())
 }

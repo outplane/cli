@@ -20,10 +20,10 @@ import (
 )
 
 // The env commands with --hangar are checked against a stand-in for the API
-// rather than a live team. What matters is which requests go out, with which
-// body, and which do not: the Hangar's id goes to the application's endpoints,
-// a refused flag or a reserved key sends nothing at all, and on a paused
-// Hangar --restart saves the change and sends no restart.
+// rather than a live organization. What matters is which requests go out, with
+// which body, and which do not: the Hangar's id goes to the application's
+// endpoints, a refused flag or a reserved key sends nothing at all, and on a
+// paused Hangar --restart saves the change and sends no restart.
 
 const (
 	testHangarID     = "00000000-0000-4000-8000-000000000001"
@@ -55,7 +55,7 @@ func (f *fakeEnvAPI) request(t *testing.T, flags Flags, args ...string) (Request
 
 		data := "null"
 		switch r.Method + " " + r.URL.Path {
-		case "GET /api/Hangar/GetHangarsByTeamId":
+		case "GET /api/Hangar/GetHangarsByOrganizationId":
 			data = fmt.Sprintf(`[{"id":%q,"name":"myhangar","status":50,"isPaused":%t,"ports":[]}]`,
 				testHangarID, f.paused)
 		case "GET /api/AppSetting/GetEnvironmentVariables/" + testHangarID:
@@ -67,7 +67,7 @@ func (f *fakeEnvAPI) request(t *testing.T, flags Flags, args ...string) (Request
 					`"appId":%q,"appName":"myhangar","appType":20,"variableCount":2}]`,
 					testAssignmentID, testGroupID, testHangarID)
 			}
-		case "GET /api/EnvVariableGroup/GetByTeamId":
+		case "GET /api/EnvVariableGroup/GetByOrganizationId":
 			data = fmt.Sprintf(`[{"id":%q,"name":"shared","useInRuntime":true,"variableCount":2}]`, testGroupID)
 		case "POST /api/Hangar/RestartHangar/" + testHangarID:
 			if f.refuseRestart {
@@ -99,7 +99,7 @@ func (f *fakeEnvAPI) request(t *testing.T, flags Flags, args ...string) (Request
 			Config: config.Resolved{
 				APIURL: config.Value{Value: server.URL + "/api"},
 				Token:  config.Value{Value: "test-token"},
-				TeamID: config.Value{Value: "00000000-0000-4000-8000-0000000000c1"},
+				OrgID:  config.Value{Value: "00000000-0000-4000-8000-0000000000c1"},
 			},
 			Out: output.New(&stdout, &stderr, exec),
 		},

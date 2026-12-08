@@ -31,10 +31,10 @@ const (
 	testDBAssignmentID  = "00000000-0000-4000-8000-0000000000e1"
 	testAppAssignmentID = "00000000-0000-4000-8000-0000000000f1"
 
-	routeProfiles    = "GET /api/IPAccessProfile/GetByTeamId"
+	routeProfiles    = "GET /api/IPAccessProfile/GetByOrganizationId"
 	routeProfile     = "GET /api/IPAccessProfile/GetById/" + testProfileID
-	routeApps        = "GET /api/App/GetAppsByTeamId"
-	routeDatabases   = "GET /api/DataStorage/GetAllDataSourcesByTeamId"
+	routeApps        = "GET /api/App/GetAppsByOrganizationId"
+	routeDatabases   = "GET /api/DataStorage/GetAllDataSourcesByOrganizationId"
 	routeDBContents  = "GET /api/DataStorage/GetDataStorageRolesAndDatabases/" + testDatabaseID
 	routeDBProfiles  = "GET /api/IPAccessProfile/GetByDataStorageId/" + testDatabaseID
 	routeAssign      = "POST /api/IPAccessProfile/Assign"
@@ -42,9 +42,9 @@ const (
 	routeUnassignApp = "DELETE /api/IPAccessProfile/Unassign/" + testAppAssignmentID
 )
 
-// fakeIPAPI answers as the API does for a team with one profile, office, with
-// two rules, one application, checkout, and one database, orders. attached
-// links the profile to the database, appAttached to the application.
+// fakeIPAPI answers as the API does for an organization with one profile,
+// office, with two rules, one application, checkout, and one database, orders.
+// attached links the profile to the database, appAttached to the application.
 type fakeIPAPI struct {
 	attached    bool
 	appAttached bool
@@ -106,7 +106,7 @@ func (f *fakeIPAPI) request(t *testing.T, flags Flags, args ...string) (Request,
 			Config: config.Resolved{
 				APIURL: config.Value{Value: server.URL + "/api"},
 				Token:  config.Value{Value: "test-token"},
-				TeamID: config.Value{Value: "00000000-0000-4000-8000-0000000000c1"},
+				OrgID:  config.Value{Value: "00000000-0000-4000-8000-0000000000c1"},
 			},
 			Out: output.New(&stdout, &stderr, exec),
 		},

@@ -64,24 +64,21 @@ const (
 	RiskDestructive
 )
 
-// SessionKind says which credential a command can run under.
+// SessionKind says whose things a command reaches.
 //
-// Out Plane has two: a user JWT from an interactive login, and a team-scoped
-// API token. They are not interchangeable. An API token's subject is the
-// literal string "api-token:{guid}", so any endpoint that resolves a real user
-// identity behaves incorrectly under one.
-//
-// Marking this per command lets the CLI refuse with a clear message before
-// making a request, instead of relaying a confusing server error.
+// The CLI holds an organization API key. A key acts for its organization and
+// for the person who created it, as an ordinary member. Most commands reach the
+// organization's resources and do not care who that person is; a few reach
+// something that belongs to the person.
 type SessionKind int
 
 const (
 	// SessionAny works with either credential. Most commands.
 	SessionAny SessionKind = iota
 
-	// SessionUser requires an interactive login. Used by commands that touch
-	// GitHub App installations, which are bound to a user id and can never be
-	// owned by a team token.
+	// SessionUser marks a command that reaches something bound to a person
+	// rather than to the organization: GitHub App installations. Under a key it
+	// reaches the installations of whoever created the key, and nobody else's.
 	SessionUser
 )
 
@@ -193,10 +190,10 @@ type Command struct {
 	// SuppressGlobals names global flags that do not apply to this command, so
 	// that help does not offer an option which would do nothing.
 	//
-	// `login` suppresses --team: the team is chosen in the console, and showing
-	// a team flag would contradict the command's own documentation. An option
-	// that appears in help and then has no effect is worse than one that does
-	// not exist, for a human and for an agent alike.
+	// `login` suppresses --org: the organization is chosen in the console, and
+	// showing an organization flag would contradict the command's own
+	// documentation. An option that appears in help and then has no effect is
+	// worse than one that does not exist, for a human and for an agent alike.
 	SuppressGlobals []string
 
 	// APICalls lists the API endpoints this command hits, for the schema and

@@ -103,7 +103,7 @@ func envList() Command {
 		Idempotent:   true,
 
 		APICalls: []string{
-			"GET /api/Hangar/GetHangarsByTeamId (with --hangar)",
+			"GET /api/Hangar/GetHangarsByOrganizationId (with --hangar)",
 			"GET /api/AppSetting/GetEnvironmentVariables/{appId}",
 		},
 
@@ -210,7 +210,7 @@ func envGet() Command {
 		Output: &OutputMode{TTY: "text", Piped: "text"},
 
 		APICalls: []string{
-			"GET /api/Hangar/GetHangarsByTeamId (with --hangar)",
+			"GET /api/Hangar/GetHangarsByOrganizationId (with --hangar)",
 			"GET /api/AppSetting/GetEnvironmentVariables/{appId}",
 		},
 
@@ -297,7 +297,7 @@ func envSet() Command {
 		SupportsDryRun: true,
 
 		APICalls: []string{
-			"GET /api/Hangar/GetHangarsByTeamId (with --hangar)",
+			"GET /api/Hangar/GetHangarsByOrganizationId (with --hangar)",
 			"POST /api/AppSetting/AddEnvironmentVariables/{appId}",
 			"POST /api/AppDeployment/CreateAppDeployment/{appId}",
 			"POST /api/Hangar/RestartHangar/{hangarId} (with --hangar --restart)",
@@ -442,7 +442,7 @@ func envUnset() Command {
 		SupportsDryRun: true,
 
 		APICalls: []string{
-			"GET /api/Hangar/GetHangarsByTeamId (with --hangar)",
+			"GET /api/Hangar/GetHangarsByOrganizationId (with --hangar)",
 			"GET /api/AppSetting/GetEnvironmentVariables/{appId}",
 			"DELETE /api/AppSetting/DeleteEnvironmentVariable/{appId}/{id}",
 			"POST /api/Hangar/RestartHangar/{hangarId} (with --hangar --restart)",

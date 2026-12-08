@@ -212,7 +212,7 @@ func TestExamplesCoverWhatAnAgentNeeds(t *testing.T) {
 			// Requiring a safe example there would mean inventing one.
 			alwaysActs := map[string]bool{
 				"login": true, "logout": true, "link": true, "unlink": true,
-				"team use": true, "update": true, "app shell": true,
+				"org use": true, "update": true, "app shell": true,
 			}
 
 			machine, safe, dry := false, false, false
@@ -262,7 +262,7 @@ func TestLongRunningCommandsExplainThemselves(t *testing.T) {
 func TestMutatingCommandsCanBeTriedFirst(t *testing.T) {
 	exempt := map[string]bool{
 		"login": true, "logout": true, "link": true, "unlink": true,
-		"team use": true, "update": true, "app shell": true, "api": true,
+		"org use": true, "update": true, "app shell": true, "api": true,
 	}
 
 	for _, c := range Commands {

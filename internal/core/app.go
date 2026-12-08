@@ -70,14 +70,14 @@ type App struct {
 	Source string `json:"source"`
 }
 
-// appOverviewDTO is the wire shape of GET /App/GetAppsByTeamId.
+// appOverviewDTO is the wire shape of GET /App/GetAppsByOrganizationId.
 //
 // Field names follow the API's camelCase output. Unknown fields are ignored by
 // encoding/json, which is what makes an older CLI survive a server that has
 // started returning more: a new field is additive and invisible here.
 //
 // There is no URL in this response, and none can be derived from it. A public
-// address is {name}-{port}-{teamSlug}.outplane.app, the port comes from the
+// address is {name}-{port}-{orgSlug}.outplane.app, the port comes from the
 // app's endpoints, and endpoints are a separate request per app. Listing
 // therefore reports no URL rather than guessing one that would 404, or turning
 // one list call into one call per application.
@@ -112,7 +112,7 @@ type appOverviewDTO struct {
 	} `json:"lastDeployment"`
 }
 
-// ListApps returns every application in the current team.
+// ListApps returns every application in the current organization.
 //
 // The API returns the whole set in one response: there is no pagination, no
 // filtering and no server-side search. Callers therefore always receive a
@@ -120,7 +120,7 @@ type appOverviewDTO struct {
 // from the server.
 func ListApps(ctx context.Context, c *api.Client, search string) ([]App, error) {
 	var dtos []appOverviewDTO
-	if err := c.Get(ctx, "/App/GetAppsByTeamId", &dtos); err != nil {
+	if err := c.Get(ctx, "/App/GetAppsByOrganizationId", &dtos); err != nil {
 		return nil, err
 	}
 
@@ -196,7 +196,7 @@ func FindApp(ctx context.Context, c *api.Client, ref string) (App, error) {
 		}
 	}
 
-	// The name is unique within a team and is what appears in URLs.
+	// The name is unique within an organization and is what appears in URLs.
 	for _, a := range apps {
 		if a.Name == ref {
 			return a, nil
@@ -231,7 +231,7 @@ type AppNotFoundError struct {
 }
 
 func (e *AppNotFoundError) Error() string {
-	return fmt.Sprintf("no application called %q in this team", e.Ref)
+	return fmt.Sprintf("no application called %q in this organization", e.Ref)
 }
 
 // AmbiguousAppError means a display name is shared. It carries the matches so

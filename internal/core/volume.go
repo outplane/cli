@@ -68,10 +68,10 @@ const (
 	MaxVolumeGB = 50
 )
 
-// ListVolumes returns every volume in the team, sorted by name.
+// ListVolumes returns every volume in the organization, sorted by name.
 func ListVolumes(ctx context.Context, c *api.Client) ([]Volume, error) {
 	var dtos []volumeDTO
-	if err := c.Get(ctx, "/Volume/GetVolumesByTeamId", &dtos); err != nil {
+	if err := c.Get(ctx, "/Volume/GetVolumesByOrganizationId", &dtos); err != nil {
 		return nil, err
 	}
 	return decodeVolumes(dtos), nil
@@ -193,7 +193,7 @@ type VolumeNotFoundError struct {
 }
 
 func (e *VolumeNotFoundError) Error() string {
-	return fmt.Sprintf("no volume called %q in this team", e.Ref)
+	return fmt.Sprintf("no volume called %q in this organization", e.Ref)
 }
 
 // AmbiguousVolumeError means two disks share a name and only an id can say

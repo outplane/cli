@@ -20,7 +20,7 @@ func init() {
 	register("db delete", dbDelete)
 }
 
-// dbList reports the team's managed databases.
+// dbList reports the organization's managed databases.
 func dbList(ctx context.Context, req Request) (output.Table, error) {
 	client, err := req.CLI.APIClient()
 	if err != nil {
@@ -300,7 +300,7 @@ func dbCreate(ctx context.Context, req Request) (output.Table, error) {
 	}
 
 	cli := req.CLI
-	if cli.Config.TeamError != nil {
+	if cli.Config.OrgError != nil {
 		return output.Table{}, cli.SignInError()
 	}
 
@@ -322,7 +322,7 @@ func dbCreate(ctx context.Context, req Request) (output.Table, error) {
 		return output.Table{}, err
 	}
 
-	db, err := core.CreateDatabase(ctx, client, cli.Config.TeamID.Value, name, version, region)
+	db, err := core.CreateDatabase(ctx, client, name, version, region)
 	if err != nil {
 		return output.Table{}, err
 	}
@@ -409,7 +409,7 @@ func targetDatabase(ctx context.Context, req Request, verb string) (core.Databas
 	if len(req.Args) == 0 {
 		return core.Database{}, clierr.New(clierr.KindUsage, "no database given").
 			WithCode("usage.missing_argument").
-			WithStep("see the team's databases", "outplane", "db", "list").
+			WithStep("see the organization's databases", "outplane", "db", "list").
 			WithStep(verb+" one", "outplane", "db", verb, "<DATABASE_NAME>")
 	}
 	if strings.TrimSpace(req.Args[0]) == "" {
@@ -439,12 +439,12 @@ func resolveDatabase(ctx context.Context, req Request, ref string) (core.Databas
 	if errors.As(err, &notFound) {
 		e := clierr.New(clierr.KindNotFound, "%v", notFound).
 			WithCode("db.not_found").
-			WithStep("see the team's databases", "outplane", "db", "list")
+			WithStep("see the organization's databases", "outplane", "db", "list")
 		if len(notFound.Available) > 0 {
-			e = e.WithHint("This team has: %s.", strings.Join(notFound.Available, ", ")).
+			e = e.WithHint("This organization has: %s.", strings.Join(notFound.Available, ", ")).
 				WithDetail("availableDatabases", notFound.Available)
 		} else {
-			e = e.WithHint("This team has no managed databases yet.")
+			e = e.WithHint("This organization has no managed databases yet.")
 		}
 		return core.Database{}, e
 	}

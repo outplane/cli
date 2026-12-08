@@ -2,9 +2,9 @@ package registry
 
 // Hangars.
 //
-// A Hangar is a team's cloud machine for coding agents: a record shaped like an
-// application's, a disk that keeps what is written to it, and one terminal
-// session it keeps running. Platform facts that shape this group:
+// A Hangar is an organization's cloud machine for coding agents: a record
+// shaped like an application's, a disk that keeps what is written to it, and
+// one terminal session it keeps running. Platform facts that shape this group:
 //
 //   - Names come from the same set as applications'. The rule is the
 //     application name rule, and a name either one holds is taken for both,
@@ -12,7 +12,7 @@ package registry
 //     applications.
 //   - The size and the disk are the platform's choice, not the caller's, so
 //     create takes no flag for either and reports what it got.
-//   - A team has a fixed maximum number of Hangars. Reaching it is exit 7, and
+//   - An organization has a fixed maximum number of Hangars. Reaching it is exit 7, and
 //     retrying never helps.
 //   - The list carries every field the detail does, so a name costs one request
 //     to resolve and get needs no second one.
@@ -64,7 +64,7 @@ func hangarFields() []Field {
 		{
 			Name: "name",
 			Type: "string",
-			Description: "immutable and lower case. Unique in the team among Hangars and " +
+			Description: "immutable and lower case. Unique in the organization among Hangars and " +
 				"applications together",
 		},
 		{Name: "displayName", Type: "string | null", Description: "the name as it was typed at creation"},
@@ -95,7 +95,7 @@ func hangarFields() []Field {
 			Type: "array",
 			Description: "the ports open for its dev servers, lowest first: {port, scheme, public, " +
 				"url, internal}. url is null on a private port; internal is name:port, where the " +
-				"team's applications reach it",
+				"organization's applications reach it",
 		},
 		{
 			Name: "repository",
@@ -130,9 +130,9 @@ const hangarAutoPauseNote = "With an idle timeout, the platform checks every 5 m
 func hangarList() Command {
 	return Command{
 		Path:  []string{"hangar", "list"},
-		Short: "list the Hangars in a team",
-		Long: "Lists every Hangar in the current team.\n\n" +
-			"A Hangar is a cloud machine for coding agents that the team shares: the agents " +
+		Short: "list the Hangars in an organization",
+		Long: "Lists every Hangar in the current organization.\n\n" +
+			"A Hangar is a cloud machine for coding agents that the organization shares: the agents " +
 			"chosen when it was created, a disk that keeps what is written to it, and one " +
 			"terminal session that keeps running between connections.",
 
@@ -141,16 +141,16 @@ func hangarList() Command {
 		Session:      SessionAny,
 		Idempotent:   true,
 
-		APICalls: []string{"GET /api/Hangar/GetHangarsByTeamId"},
+		APICalls: []string{"GET /api/Hangar/GetHangarsByOrganizationId"},
 
 		OutputFields: hangarFields(),
 
-		ErrorCodes: []string{"context.no_team", "auth.token_invalid"},
+		ErrorCodes: []string{"auth.token_rejected"},
 		ExitCodes:  []int{0, 2, 3, 8},
 
 		Examples: []Example{
 			{
-				Title:   "list the Hangars in the current team",
+				Title:   "list the Hangars in the current organization",
 				Command: "outplane hangar list",
 				Argv:    []string{"outplane", "hangar", "list"},
 				Risk:    RiskRead,
@@ -170,10 +170,10 @@ func hangarList() Command {
 				},
 			},
 			{
-				Title:        "list the Hangars in a specific team",
-				Command:      "outplane hangar list --team acme",
-				Argv:         []string{"outplane", "hangar", "list", "--team", "acme"},
-				Placeholders: map[string]string{"acme": "<TEAM_SLUG>"},
+				Title:        "list the Hangars in a specific organization",
+				Command:      "outplane hangar list --org acme",
+				Argv:         []string{"outplane", "hangar", "list", "--org", "acme"},
+				Placeholders: map[string]string{"acme": "<ORG_SLUG>"},
 				Risk:         RiskRead,
 			},
 		},
@@ -208,7 +208,7 @@ func hangarGet() Command {
 		Session:      SessionAny,
 		Idempotent:   true,
 
-		APICalls: []string{"GET /api/Hangar/GetHangarsByTeamId"},
+		APICalls: []string{"GET /api/Hangar/GetHangarsByOrganizationId"},
 
 		Args: []Arg{hangarArg()},
 
@@ -219,7 +219,7 @@ func hangarGet() Command {
 			"hangar.ambiguous",
 			"usage.missing_argument",
 			"usage.empty_argument",
-			"context.no_team",
+			"auth.token_rejected",
 		},
 		ExitCodes: []int{0, 2, 3, 5, 8},
 
@@ -243,12 +243,12 @@ func hangarGet() Command {
 				},
 			},
 			{
-				Title:   "show one in another team",
-				Command: "outplane hangar get myhangar --team acme",
-				Argv:    []string{"outplane", "hangar", "get", "myhangar", "--team", "acme"},
+				Title:   "show one in another organization",
+				Command: "outplane hangar get myhangar --org acme",
+				Argv:    []string{"outplane", "hangar", "get", "myhangar", "--org", "acme"},
 				Placeholders: map[string]string{
 					"myhangar": "<HANGAR_NAME>",
-					"acme":     "<TEAM_SLUG>",
+					"acme":     "<ORG_SLUG>",
 				},
 				Risk: RiskRead,
 			},
@@ -257,7 +257,7 @@ func hangarGet() Command {
 		AutomationNotes: []string{
 			"Returns one object, not a list. `hangar list` returns {items, total, truncated}; " +
 				"this returns the fields directly.",
-			"A name is resolved by listing the team's Hangars, and the list carries every field, " +
+			"A name is resolved by listing the organization's Hangars, and the list carries every field, " +
 				"so this costs one request.",
 			"status ready means the Hangar is running and `hangar connect` can join its session. " +
 				"While it is not, connect is refused with exit 6 and hangar.not_running.",
@@ -276,13 +276,13 @@ func hangarCreate() Command {
 	return Command{
 		Path:  []string{"hangar", "create"},
 		Short: "create a Hangar and start it",
-		Long: "Creates a Hangar: a cloud machine for coding agents that the team shares, with " +
+		Long: "Creates a Hangar: a cloud machine for coding agents that the organization shares, with " +
 			"a disk that keeps what is written to it and a terminal session that keeps running " +
 			"between connections.\n\n" +
 			"Creating also starts it. The command returns as soon as the Hangar exists, and " +
 			"`outplane hangar connect` joins it once it is ready.\n\n" +
 			"The name follows the rule for application names and comes from the same set: " +
-			"letters and numbers, 5 to 45 characters, and not one an application in the team " +
+			"letters and numbers, 5 to 45 characters, and not one an application in the organization " +
 			"already has. The size and the disk are set by the platform and reported in the " +
 			"result.\n\n" +
 			"With --repo, a GitHub repository is cloned into ~/<name> once, on the Hangar's " +
@@ -300,7 +300,7 @@ func hangarCreate() Command {
 		SupportsDryRun: true,
 
 		APICalls: []string{
-			"GET /api/EnvVariableGroup/GetByTeamId (once per --env-group)",
+			"GET /api/EnvVariableGroup/GetByOrganizationId (once per --env-group)",
 			"POST /api/Hangar/CreateHangar",
 		},
 
@@ -393,7 +393,7 @@ func hangarCreate() Command {
 			"usage.empty_argument",
 			"usage.bad_assignment",
 			"usage.duplicate_key",
-			"context.no_team",
+			"auth.token_rejected",
 		},
 		ExitCodes: []int{0, 2, 3, 5, 6, 7, 8},
 
@@ -467,7 +467,7 @@ func hangarCreate() Command {
 				"name in the result is the one other commands take.",
 			"Applications and Hangars share one set of names. A name an application already has " +
 				"is refused with exit 6 and hangar.name_taken, although `hangar list` does not show it.",
-			"A team has a fixed maximum number of Hangars. Reaching it is exit 7 with " +
+			"An organization has a fixed maximum number of Hangars. Reaching it is exit 7 with " +
 				"hangar.limit_reached; retrying never helps, and deleting one makes room.",
 			"Without --agent, claude-code and codex are installed, as in the console. " +
 				"--terminal-only installs none.",
@@ -494,7 +494,7 @@ func hangarCreate() Command {
 				"GitHub in the Hangar's terminal with `gh auth login`, or with a token for that " +
 				"repository.",
 			"Everything the server would refuse is checked first, so an error names the field. " +
-				"The exceptions are the name being taken, the team's limit, and whether the " +
+				"The exceptions are the name being taken, the organization's limit, and whether the " +
 				"repository and its branch can be read, which only the server knows.",
 		},
 
@@ -528,7 +528,7 @@ func hangarRestart() Command {
 		SupportsDryRun: true,
 
 		APICalls: []string{
-			"GET /api/Hangar/GetHangarsByTeamId",
+			"GET /api/Hangar/GetHangarsByOrganizationId",
 			"POST /api/Hangar/RestartHangar/{hangarId}",
 		},
 
@@ -546,7 +546,7 @@ func hangarRestart() Command {
 			"hangar.ambiguous",
 			"usage.missing_argument",
 			"usage.empty_argument",
-			"context.no_team",
+			"auth.token_rejected",
 		},
 		ExitCodes: []int{0, 2, 3, 5, 6, 8},
 
@@ -575,12 +575,12 @@ func hangarRestart() Command {
 				OutputSample: map[string]any{"restarted": true, "hangar": "myhangar"},
 			},
 			{
-				Title:   "restart one in another team",
-				Command: "outplane hangar restart myhangar --team acme",
-				Argv:    []string{"outplane", "hangar", "restart", "myhangar", "--team", "acme"},
+				Title:   "restart one in another organization",
+				Command: "outplane hangar restart myhangar --org acme",
+				Argv:    []string{"outplane", "hangar", "restart", "myhangar", "--org", "acme"},
 				Placeholders: map[string]string{
 					"myhangar": "<HANGAR_NAME>",
-					"acme":     "<TEAM_SLUG>",
+					"acme":     "<ORG_SLUG>",
 				},
 				Risk: RiskWrite,
 			},
@@ -685,7 +685,7 @@ func hangarPauseCommand(verb, short, long string) Command {
 		SupportsDryRun: true,
 
 		APICalls: []string{
-			"GET /api/Hangar/GetHangarsByTeamId",
+			"GET /api/Hangar/GetHangarsByOrganizationId",
 			"PUT /api/Hangar/UpdateHangarPauseState/{hangarId}",
 		},
 
@@ -708,7 +708,7 @@ func hangarPauseCommand(verb, short, long string) Command {
 			"hangar.ambiguous",
 			"usage.missing_argument",
 			"usage.empty_argument",
-			"context.no_team",
+			"auth.token_rejected",
 		},
 		ExitCodes: []int{0, 2, 3, 5, 6, 8},
 
@@ -737,12 +737,12 @@ func hangarPauseCommand(verb, short, long string) Command {
 				OutputSample: map[string]any{"paused": verb == "pause", "changed": true},
 			},
 			{
-				Title:   verb + " one in another team",
-				Command: "outplane hangar " + verb + " myhangar --team acme",
-				Argv:    []string{"outplane", "hangar", verb, "myhangar", "--team", "acme"},
+				Title:   verb + " one in another organization",
+				Command: "outplane hangar " + verb + " myhangar --org acme",
+				Argv:    []string{"outplane", "hangar", verb, "myhangar", "--org", "acme"},
 				Placeholders: map[string]string{
 					"myhangar": "<HANGAR_NAME>",
-					"acme":     "<TEAM_SLUG>",
+					"acme":     "<ORG_SLUG>",
 				},
 				Risk: RiskWrite,
 			},
@@ -776,7 +776,7 @@ func hangarUpdate() Command {
 		SupportsDryRun: true,
 
 		APICalls: []string{
-			"GET /api/Hangar/GetHangarsByTeamId",
+			"GET /api/Hangar/GetHangarsByOrganizationId",
 			"PUT /api/Hangar/UpdateHangarIdleTimeout/{hangarId}",
 		},
 
@@ -813,7 +813,7 @@ func hangarUpdate() Command {
 			"hangar.ambiguous",
 			"usage.missing_argument",
 			"usage.empty_argument",
-			"context.no_team",
+			"auth.token_rejected",
 		},
 		ExitCodes: []int{0, 2, 3, 5, 8},
 
@@ -881,7 +881,7 @@ func hangarDelete() Command {
 		SupportsDryRun: true,
 
 		APICalls: []string{
-			"GET /api/Hangar/GetHangarsByTeamId",
+			"GET /api/Hangar/GetHangarsByOrganizationId",
 			"DELETE /api/Hangar/DeleteHangar/{hangarId}",
 		},
 
@@ -989,7 +989,7 @@ func hangarConnect() Command {
 		SupportsDryRun: true,
 
 		APICalls: []string{
-			"GET /api/Hangar/GetHangarsByTeamId",
+			"GET /api/Hangar/GetHangarsByOrganizationId",
 			"GET /api/AppShell/Connect/{hangarId} (WebSocket)",
 		},
 
@@ -1031,12 +1031,12 @@ func hangarConnect() Command {
 				Risk:         RiskWrite,
 			},
 			{
-				Title:   "join one in another team",
-				Command: "outplane hangar connect myhangar --team acme",
-				Argv:    []string{"outplane", "hangar", "connect", "myhangar", "--team", "acme"},
+				Title:   "join one in another organization",
+				Command: "outplane hangar connect myhangar --org acme",
+				Argv:    []string{"outplane", "hangar", "connect", "myhangar", "--org", "acme"},
 				Placeholders: map[string]string{
 					"myhangar": "<HANGAR_NAME>",
-					"acme":     "<TEAM_SLUG>",
+					"acme":     "<ORG_SLUG>",
 				},
 				Risk: RiskWrite,
 			},
@@ -1074,7 +1074,7 @@ func hangarConnect() Command {
 				"is not records, and --json and --fields do not apply to a live session.",
 		},
 
-		Related: []string{"hangar list", "hangar get", "app shell", "team use", "status"},
+		Related: []string{"hangar list", "hangar get", "app shell", "org use", "status"},
 		DocsURL: "https://docs.outplane.com/cli/hangar",
 	}
 }

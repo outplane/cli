@@ -84,8 +84,8 @@ func RecordFor(host string) DNSRecord {
 	return DNSRecord{Type: "A", Name: "@", Value: DNSATarget}
 }
 
-// ListDomains returns the team's routes, sorted by host and then by path with
-// the root first, which is the order somebody reads them in.
+// ListDomains returns the organization's routes, sorted by host and then by
+// path with the root first, which is the order somebody reads them in.
 func ListDomains(ctx context.Context, c *api.Client) ([]Domain, error) {
 	var dtos []domainDTO
 	if err := c.Get(ctx, "/CustomDomain/GetAll", &dtos); err != nil {
@@ -216,7 +216,7 @@ func (e *DomainNotFoundError) Error() string {
 	if e.Path != "" {
 		return fmt.Sprintf("no route for %s at %s", e.Host, e.Path)
 	}
-	return fmt.Sprintf("no domain called %q in this team", e.Host)
+	return fmt.Sprintf("no domain called %q in this organization", e.Host)
 }
 
 // AmbiguousDomainError means the host carries several routes and the path says

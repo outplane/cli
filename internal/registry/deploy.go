@@ -25,18 +25,18 @@ func init() {
 	)
 }
 
-// deployList is the history, for one application or for the team.
+// deployList is the history, for one application or for the organization.
 //
-// Two endpoints answer it and they return the same row. Only the team-wide one
-// paginates, and it pages from one rather than from zero; there is no cursor
-// and no total, so "the last twenty" is the first page of twenty and there is
-// nothing honest to report about what lies beyond it.
+// Two endpoints answer it and they return the same row. Only the
+// organization-wide one paginates, and it pages from one rather than from zero;
+// there is no cursor and no total, so "the last twenty" is the first page of
+// twenty and there is nothing honest to report about what lies beyond it.
 func deployList() Command {
 	return Command{
 		Path:  []string{"deploy", "list"},
 		Short: "list recent deployments",
 		Long: "Lists deployments, newest first.\n\n" +
-			"With no argument it covers the whole team, which is the view that answers " +
+			"With no argument it covers the whole organization, which is the view that answers " +
 			"what has been happening. Name an application to see only its history.",
 
 		Risk:         RiskRead,
@@ -45,14 +45,14 @@ func deployList() Command {
 		Idempotent:   true,
 
 		APICalls: []string{
-			"GET /api/AppDeployment/GetAppDeploymentsByTeamId/{page}/{pageSize}",
+			"GET /api/AppDeployment/GetAppDeploymentsByOrganizationId/{page}/{pageSize}",
 			"GET /api/AppDeployment/GetAppDeploymentsByAppId/{appId}",
 		},
 
 		Args: []Arg{
 			{
 				Name:     "app",
-				Short:    "app name or id. Omit for the whole team",
+				Short:    "app name or id. Omit for the whole organization",
 				Required: false,
 				Resolves: "app",
 			},
@@ -87,7 +87,7 @@ func deployList() Command {
 			},
 		},
 
-		ErrorCodes: []string{"app.not_found", "usage.bad_limit", "context.no_team"},
+		ErrorCodes: []string{"app.not_found", "usage.bad_limit", "auth.token_rejected"},
 		ExitCodes:  []int{0, 2, 3, 5, 8},
 
 		Examples: []Example{
@@ -126,7 +126,7 @@ func deployList() Command {
 			"truncated is true when more deployments exist than --limit asked for. There is " +
 				"no cursor: raise the limit or narrow to one application.",
 			"total means what it can. For one application the endpoint returns everything, so " +
-				"it is the complete history. Across a team the endpoint paginates and offers " +
+				"it is the complete history. Across an organization the endpoint paginates and offers " +
 				"no count, so total is what was returned and truncated is what tells you more " +
 				"exist.",
 			"A canceled deployment was superseded by a newer one. Nothing went wrong.",
